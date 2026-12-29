@@ -63,6 +63,7 @@
   const judgementBadge = document.getElementById('judgementBadge');
 
   const scoreValue = document.getElementById('scoreValue');
+  const countdownValue = document.getElementById('countdownValue');
   const frictionStatusBadge = document.getElementById('frictionStatusBadge');
   const syncPointsValue = document.getElementById('syncPointsValue');
   const comboValue = document.getElementById('comboValue');
@@ -178,6 +179,9 @@
     frictionScale: 1,
     level: 1,
     victoryShown: false,
+    timeLimitMs: 90000,
+    remainingMs: 90000,
+    pressureScale: 1,
   };
 
   let audioCtx = null;
@@ -958,6 +962,9 @@
 
   function startLevel2() {
     state.level = 2;
+    state.timeLimitMs = 75000;
+    state.remainingMs = 75000;
+    state.pressureScale = 1;
     state.victoryShown = false;
     victoryOverlay.hidden = true;
     studioLevelLabel.textContent = '2D Parchment Studio · Level 2';
@@ -1629,6 +1636,12 @@
 
   function updateHUD() {
     scoreValue.textContent = String(state.score).padStart(5, '0');
+    const remSec = Math.max(0, Math.ceil(state.remainingMs / 1000));
+    const rMin = Math.floor(remSec / 60);
+    const rSec = remSec % 60;
+    countdownValue.textContent = `${String(rMin).padStart(2, '0')}:${String(rSec).padStart(2, '0')}`;
+    countdownValue.classList.toggle('is-pressure-warn', remSec <= 30 && remSec > 15);
+    countdownValue.classList.toggle('is-pressure-crit', remSec <= 15);
     syncPointsValue.textContent = String(state.syncPoints).padStart(3, '0');
     comboValue.textContent = `${state.combo}x`;
     accuracyValue.textContent = state.judgementCount > 0
@@ -1840,6 +1853,8 @@
     state.beatInBar = 1;
     state.beatPhase = 0;
     state.score = 0;
+    state.remainingMs = state.timeLimitMs;
+    state.pressureScale = 1;
     state.syncPoints = 0;
     state.combo = 0;
     state.totalAccuracySum = 0;
@@ -2063,8 +2078,25 @@
     renderBackground(dt);
 
     if (state.running) {
-      const deltaMs = (now - state.lastFrameTime) * state.frictionScale;
+      const realDeltaMs = now - state.lastFrameTime;
       state.lastFrameTime = now;
+      state.remainingMs = Math.max(0, state.remainingMs - realDeltaMs);
+      // Master Beat Pressure ramps up as remaining time decreases
+      state.pressureScale = state.remainingMs <= 20000
+        ? 1.38
+        : state.remainingMs <= 45000
+          ? 1.18
+          : 1;
+      if (state.remainingMs <= 0 && !state.victoryShown) {
+        state.running = false;
+        state.victoryShown = true;
+        victoryTitle.textContent = 'Time Expired';
+        victoryScore.textContent = String(state.score).padStart(5, '0');
+        victorySyncPts.textContent = String(state.syncPoints).padStart(3, '0');
+        victoryTime.textContent = '00:00.00';
+        victoryOverlay.hidden = false;
+      }
+      const deltaMs = realDeltaMs * state.frictionScale * state.pressureScale;
       state.elapsedMs += deltaMs;
       if (state.relayActive) {
         state.relayElapsedMs += deltaMs;

@@ -328,6 +328,15 @@ body {
   color: var(--parchment-light);
 }
 
+.stat-value.is-pressure-warn {
+  color: #f0b575;
+}
+
+.stat-value.is-pressure-crit {
+  color: #ff7f6e;
+  text-shadow: 0 0 10px var(--vermilion-glow);
+}
+
 .mono-readout {
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
