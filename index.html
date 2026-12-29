@@ -39,7 +39,7 @@
             <div class="relay-sync-rail">
               <div id="relaySyncFill" class="relay-sync-fill" style="width: 0%"></div>
             </div>
-            <span id="relaySyncCount" class="mono-readout sync-bar-count">0/3</span>
+            <span id="relaySyncCount" class="mono-readout sync-bar-count">0/4</span>
           </div>
         </div>
         <div id="judgementBadge" class="judgement-badge" aria-live="polite"></div>
@@ -57,7 +57,7 @@
         </div>
         <div class="stat-card">
           <span class="stat-label">RELAYS</span>
-          <span id="relayCountValue" class="stat-value mono-readout">0/3</span>
+          <span id="relayCountValue" class="stat-value mono-readout">0/4</span>
         </div>
         <div class="stat-card">
           <span class="stat-label">SYNC PTS</span>
@@ -82,6 +82,10 @@
         <div class="stat-card">
           <span class="stat-label">RELAY 3</span>
           <span id="r3TimeValue" class="stat-value mono-readout">0.00s</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">RELAY 4</span>
+          <span id="r4TimeValue" class="stat-value mono-readout">0.00s</span>
         </div>
         <div class="stat-card ink-stat">
           <span class="stat-label">INK</span>
@@ -157,6 +161,20 @@
             <div class="master-chrono-readout">
               <div id="relay3LapReadout" class="relay-lap-readout mono-readout">LAP 00</div>
               <div id="relay3LastLap" class="master-chrono-meta mono-readout">SPLIT --.--s · [3]</div>
+            </div>
+          </aside>
+
+          <aside id="relay4Panel" class="relay-panel" aria-label="Ink-Stroke Relay 04">
+            <div class="master-chrono-header">
+              <span class="master-chrono-title">RELAY 04 · 1.35s</span>
+              <span id="relay4StatusBadge" class="sync-status-badge standby">SPACE / 4</span>
+            </div>
+            <div class="master-chrono-dial-wrap">
+              <canvas id="relay4Canvas" width="140" height="140"></canvas>
+            </div>
+            <div class="master-chrono-readout">
+              <div id="relay4LapReadout" class="relay-lap-readout mono-readout">LAP 00</div>
+              <div id="relay4LastLap" class="master-chrono-meta mono-readout">SPLIT --.--s · [4]</div>
             </div>
           </aside>
         </div>

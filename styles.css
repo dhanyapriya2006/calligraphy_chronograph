@@ -479,19 +479,19 @@ body {
 /* ---------- Ink-Stroke Relays Stack ---------- */
 .relays-stack {
   position: absolute;
-  top: 24px;
-  left: 24px;
+  top: 18px;
+  left: 18px;
   z-index: 4;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: repeat(2, 136px);
+  gap: 8px;
   pointer-events: none;
 }
 
 .relay-panel {
-  width: 158px;
-  padding: 8px 10px 10px;
-  border-radius: 12px;
+  width: 136px;
+  padding: 6px 8px 8px;
+  border-radius: 10px;
   background: rgba(24, 19, 16, 0.9);
   border: 1px solid rgba(200, 157, 84, 0.55);
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 240, 200, 0.12);
@@ -499,14 +499,15 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
 }
 
 #relayCanvas,
 #relay2Canvas,
-#relay3Canvas {
-  width: 92px;
-  height: 92px;
+#relay3Canvas,
+#relay4Canvas {
+  width: 78px;
+  height: 78px;
   display: block;
 }
 
