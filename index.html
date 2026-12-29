@@ -34,6 +34,13 @@
             <div id="beatProgressFill" class="beat-progress-fill"></div>
             <div id="beatPositionNeedle" class="beat-position-needle" aria-hidden="true"></div>
           </div>
+          <div class="relay-sync-bar-wrap" aria-label="Relay synchronization progress">
+            <span class="sync-bar-label">SYNC</span>
+            <div class="relay-sync-rail">
+              <div id="relaySyncFill" class="relay-sync-fill" style="width: 0%"></div>
+            </div>
+            <span id="relaySyncCount" class="mono-readout sync-bar-count">0/3</span>
+          </div>
         </div>
         <div id="judgementBadge" class="judgement-badge" aria-live="polite"></div>
       </section>
@@ -47,6 +54,10 @@
         <div class="stat-card">
           <span class="stat-label">FRICTION</span>
           <span id="frictionStatusBadge" class="friction-badge normal">NORMAL 1.0×</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">RELAYS</span>
+          <span id="relayCountValue" class="stat-value mono-readout">0/3</span>
         </div>
         <div class="stat-card">
           <span class="stat-label">SYNC PTS</span>

@@ -35,6 +35,9 @@
   const beatOrbsEl = document.getElementById('beatOrbs');
   const beatProgressFill = document.getElementById('beatProgressFill');
   const beatPositionNeedle = document.getElementById('beatPositionNeedle');
+  const relaySyncFill = document.getElementById('relaySyncFill');
+  const relaySyncCount = document.getElementById('relaySyncCount');
+  const relayCountValue = document.getElementById('relayCountValue');
   const barBeatDisplay = document.getElementById('barBeatDisplay');
   const phaseLabel = document.getElementById('phaseLabel');
   const judgementBadge = document.getElementById('judgementBadge');
@@ -1252,6 +1255,14 @@
     const pct = (state.beatPhase * 100).toFixed(1);
     beatProgressFill.style.width = `${pct}%`;
     beatPositionNeedle.style.left = `${pct}%`;
+
+    const syncedCount = (state.relaySplitSynced ? 1 : 0)
+      + (state.relay2SplitSynced ? 1 : 0)
+      + (state.relay3SplitSynced ? 1 : 0);
+    const syncPct = Math.round((syncedCount / 3) * 100);
+    relaySyncFill.style.width = `${syncPct}%`;
+    relaySyncCount.textContent = `${syncedCount}/3`;
+    relayCountValue.textContent = `${syncedCount}/3`;
   }
 
   // ---------------- Calligraphy Ink Drawing Engine ----------------

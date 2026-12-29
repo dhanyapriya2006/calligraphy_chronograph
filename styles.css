@@ -231,6 +231,39 @@ body {
   pointer-events: none;
 }
 
+.relay-sync-bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.sync-bar-label,
+.sync-bar-count {
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  color: var(--brass-bright);
+  white-space: nowrap;
+}
+
+.relay-sync-rail {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(200, 157, 84, 0.28);
+  overflow: hidden;
+}
+
+.relay-sync-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff8b78, #7ee2a8, #7db3f5);
+  box-shadow: 0 0 8px rgba(229, 195, 127, 0.45);
+  transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .judgement-badge {
   position: absolute;
   bottom: -24px;
