@@ -63,6 +63,7 @@
   const muteBtn = document.getElementById('muteBtn');
   const guidesBtn = document.getElementById('guidesBtn');
   const frictionBtn = document.getElementById('frictionBtn');
+  const roomSwitchBtn = document.getElementById('roomSwitchBtn');
   const nibSelect = document.getElementById('nibSelect');
   const swatches = Array.from(document.querySelectorAll('.swatch'));
 
@@ -1508,7 +1509,29 @@
     parchmentFrame.classList.toggle('is-zero-friction', state.frictionMode === 'zero');
   }
 
+  function timedRoomTransition() {
+    if (!state.running) {
+      showJudgement('PLAY TO SWITCH', 'off');
+      return;
+    }
+    const beatDist = Math.min(state.beatPhase, 1 - state.beatPhase);
+    if (beatDist <= 0.22) {
+      toggleFriction();
+      state.syncPoints += 40;
+      state.score += 120;
+      showJudgement('SWITCHED +40 SYNC', 'perfect');
+      updateHUD();
+    } else {
+      parchmentFrame.classList.add('is-fail-flash');
+      showJudgement('REVISE TIMING', 'off');
+      setTimeout(() => {
+        parchmentFrame.classList.remove('is-fail-flash');
+      }, 320);
+    }
+  }
+
   frictionBtn.addEventListener('click', toggleFriction);
+  roomSwitchBtn.addEventListener('click', timedRoomTransition);
 
   guidesBtn.addEventListener('click', () => {
     state.showGuides = !state.showGuides;
@@ -1560,6 +1583,8 @@
       muteBtn.click();
     } else if (key === 'f') {
       toggleFriction();
+    } else if (key === 't') {
+      timedRoomTransition();
     }
   });
 
