@@ -231,34 +231,66 @@
     blotCooldown: 0,
   };
 
-  // Moving blotting ink spills that travel across the parchment studio
+  // Moving blotting ink spills with distinct movement patterns
   const inkSpills = [
-    { x: 0.34, y: 0.35, r: 22, vx: 0.055, vy: 0.032, angle: 0 },
-    { x: 0.68, y: 0.64, r: 25, vx: -0.048, vy: 0.028, angle: 1.2 },
-    { x: 0.52, y: 0.24, r: 19, vx: 0.04, vy: -0.042, angle: 2.4 },
+    { pattern: 'bounce', x: 0.34, y: 0.35, r: 22, vx: 0.06, vy: 0.036, angle: 0, phase: 0 },
+    { pattern: 'orbit', cx: 0.64, cy: 0.56, rx: 0.14, ry: 0.16, x: 0.78, y: 0.56, r: 24, speed: 0.95, angle: 1.2, phase: 0 },
+    { pattern: 'wave', baseY: 0.28, ampY: 0.08, x: 0.5, y: 0.28, r: 19, vx: 0.075, angle: 2.4, phase: 0 },
+    { pattern: 'vertical', baseX: 0.42, x: 0.42, y: 0.72, r: 20, vy: 0.08, angle: 0.7, phase: 1.1 },
+    { pattern: 'orbit', cx: 0.3, cy: 0.68, rx: 0.09, ry: 0.1, x: 0.39, y: 0.68, r: 17, speed: -1.3, angle: 2.1, phase: 1.8 },
   ];
 
   function updateAndDrawInkSpills(ctx, w, h, dt) {
     const moveScale = state.running ? state.frictionScale : 0.4;
     ctx.save();
     for (const s of inkSpills) {
-      s.x += s.vx * dt * moveScale;
-      s.y += s.vy * dt * moveScale;
-      s.angle += dt * 0.6 * moveScale;
+      s.phase += dt * moveScale;
+      s.angle += dt * 0.65 * moveScale;
 
-      if (s.x < 0.06 || s.x > 0.94) s.vx *= -1;
-      if (s.y < 0.08 || s.y > 0.92) s.vy *= -1;
-      s.x = Math.max(0.06, Math.min(0.94, s.x));
-      s.y = Math.max(0.08, Math.min(0.92, s.y));
+      if (s.pattern === 'bounce') {
+        s.x += s.vx * dt * moveScale;
+        s.y += s.vy * dt * moveScale;
+        if (s.x < 0.08 || s.x > 0.92) s.vx *= -1;
+        if (s.y < 0.1 || s.y > 0.9) s.vy *= -1;
+        s.x = Math.max(0.08, Math.min(0.92, s.x));
+        s.y = Math.max(0.1, Math.min(0.9, s.y));
+      } else if (s.pattern === 'orbit') {
+        s.x = s.cx + Math.cos(s.phase * s.speed) * s.rx;
+        s.y = s.cy + Math.sin(s.phase * s.speed) * s.ry;
+      } else if (s.pattern === 'wave') {
+        s.x += s.vx * dt * moveScale;
+        if (s.x < 0.1 || s.x > 0.9) s.vx *= -1;
+        s.x = Math.max(0.1, Math.min(0.9, s.x));
+        s.y = s.baseY + Math.sin(s.phase * 2.4) * s.ampY;
+      } else if (s.pattern === 'vertical') {
+        s.y += s.vy * dt * moveScale;
+        if (s.y < 0.12 || s.y > 0.88) s.vy *= -1;
+        s.y = Math.max(0.12, Math.min(0.88, s.y));
+        s.x = s.baseX;
+      }
 
       const px = s.x * w;
       const py = s.y * h;
+
+      // Subtle collision boundary ring
+      ctx.save();
+      ctx.setLineDash([3, 4]);
+      ctx.strokeStyle = 'rgba(168, 51, 36, 0.24)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(px, py, s.r + 3, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
 
       // Draw organic blotting ink spill
       ctx.save();
       ctx.translate(px, py);
       ctx.rotate(s.angle);
-      ctx.fillStyle = 'rgba(22, 16, 13, 0.78)';
+      ctx.fillStyle = s.pattern === 'orbit'
+        ? 'rgba(30, 22, 34, 0.78)'
+        : s.pattern === 'wave'
+          ? 'rgba(20, 32, 42, 0.78)'
+          : 'rgba(22, 16, 13, 0.78)';
       ctx.beginPath();
       const lobes = 8;
       for (let i = 0; i <= lobes * 4; i++) {
@@ -271,7 +303,7 @@
       ctx.closePath();
       ctx.fill();
 
-      ctx.strokeStyle = 'rgba(168, 51, 36, 0.35)';
+      ctx.strokeStyle = 'rgba(168, 51, 36, 0.38)';
       ctx.lineWidth = 1.5;
       ctx.stroke();
       ctx.restore();
