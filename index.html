@@ -29,8 +29,10 @@
         </div>
         <div class="beat-track">
           <div id="beatOrbs" class="beat-orbs" role="status" aria-live="polite"></div>
-          <div class="beat-progress-rail">
+          <div class="beat-progress-rail" aria-label="Master beat position">
+            <div class="beat-target-zone" aria-hidden="true"></div>
             <div id="beatProgressFill" class="beat-progress-fill"></div>
+            <div id="beatPositionNeedle" class="beat-position-needle" aria-hidden="true"></div>
           </div>
         </div>
         <div id="judgementBadge" class="judgement-badge" aria-live="polite"></div>
@@ -41,6 +43,10 @@
         <div class="stat-card">
           <span class="stat-label">SCORE</span>
           <span id="scoreValue" class="stat-value mono-readout">00000</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">SYNC PTS</span>
+          <span id="syncPointsValue" class="stat-value mono-readout">000</span>
         </div>
         <div class="stat-card">
           <span class="stat-label">COMBO</span>

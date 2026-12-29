@@ -25,11 +25,13 @@
 
   const beatOrbsEl = document.getElementById('beatOrbs');
   const beatProgressFill = document.getElementById('beatProgressFill');
+  const beatPositionNeedle = document.getElementById('beatPositionNeedle');
   const barBeatDisplay = document.getElementById('barBeatDisplay');
   const phaseLabel = document.getElementById('phaseLabel');
   const judgementBadge = document.getElementById('judgementBadge');
 
   const scoreValue = document.getElementById('scoreValue');
+  const syncPointsValue = document.getElementById('syncPointsValue');
   const comboValue = document.getElementById('comboValue');
   const accuracyValue = document.getElementById('accuracyValue');
   const inkFill = document.getElementById('inkFill');
@@ -79,6 +81,7 @@
     inkColor: '#1a1410',
     inkLevel: 100,
     score: 0,
+    syncPoints: 0,
     combo: 0,
     totalAccuracySum: 0,
     judgementCount: 0,
@@ -665,6 +668,18 @@
     updateHUD();
   }
 
+  function awardSyncPoints(basePts, sourceLabel) {
+    // Bonus when aligned with the master beat target zone
+    const beatDist = Math.min(state.beatPhase, 1 - state.beatPhase);
+    const beatAligned = beatDist <= 0.16;
+    const total = beatAligned ? basePts + 25 : basePts;
+    state.syncPoints += total;
+    showJudgement(
+      beatAligned ? `${sourceLabel} +${total} SYNC` : `${sourceLabel} +${total}`,
+      beatAligned ? 'perfect' : 'good'
+    );
+  }
+
   function splitRelay1() {
     if (!state.relayActive) {
       activateRelay();
@@ -694,12 +709,12 @@
       state.inkLevel = Math.min(100, state.inkLevel + 10);
       setRelayBadge('PERFECT SPLIT', 'perfect', relayStatusBadge);
       setSyncStatus('PERFECT SYNC', 'perfect');
-      showJudgement('R1 SPLIT +200', 'perfect');
+      awardSyncPoints(50, 'R1 SPLIT');
     } else if (dist <= 0.24) {
       state.score += 100;
       state.combo += 1;
       setRelayBadge('GOOD SPLIT', 'drifting', relayStatusBadge);
-      showJudgement('R1 SPLIT +100', 'good');
+      awardSyncPoints(20, 'R1 SPLIT');
     } else {
       state.combo = 0;
       setRelayBadge('SPLIT OFF', 'unsynced', relayStatusBadge);
@@ -737,12 +752,12 @@
       state.combo += 1;
       state.inkLevel = Math.min(100, state.inkLevel + 10);
       setRelayBadge('PERFECT SPLIT', 'perfect', relay2StatusBadge);
-      showJudgement('R2 SPLIT +220', 'perfect');
+      awardSyncPoints(60, 'R2 SPLIT');
     } else if (dist <= 0.26) {
       state.score += 110;
       state.combo += 1;
       setRelayBadge('GOOD SPLIT', 'drifting', relay2StatusBadge);
-      showJudgement('R2 SPLIT +110', 'good');
+      awardSyncPoints(25, 'R2 SPLIT');
     } else {
       state.combo = 0;
       setRelayBadge('SPLIT OFF', 'unsynced', relay2StatusBadge);
@@ -1070,6 +1085,7 @@
 
   function updateHUD() {
     scoreValue.textContent = String(state.score).padStart(5, '0');
+    syncPointsValue.textContent = String(state.syncPoints).padStart(3, '0');
     comboValue.textContent = `${state.combo}x`;
     accuracyValue.textContent = state.judgementCount > 0
       ? `${Math.round(state.totalAccuracySum / state.judgementCount)}%`
@@ -1079,7 +1095,9 @@
     elapsedTimeEl.textContent = formatElapsed(state.elapsedMs);
     r1TimeValue.textContent = `${(state.relayElapsedMs / 1000).toFixed(2)}s`;
     r2TimeValue.textContent = `${(state.relay2ElapsedMs / 1000).toFixed(2)}s`;
-    beatProgressFill.style.width = `${(state.beatPhase * 100).toFixed(1)}%`;
+    const pct = (state.beatPhase * 100).toFixed(1);
+    beatProgressFill.style.width = `${pct}%`;
+    beatPositionNeedle.style.left = `${pct}%`;
   }
 
   // ---------------- Calligraphy Ink Drawing Engine ----------------
@@ -1224,6 +1242,7 @@
     state.beatInBar = 1;
     state.beatPhase = 0;
     state.score = 0;
+    state.syncPoints = 0;
     state.combo = 0;
     state.totalAccuracySum = 0;
     state.judgementCount = 0;
