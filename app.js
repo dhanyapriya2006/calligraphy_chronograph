@@ -3,6 +3,7 @@
   const bgCanvas = document.getElementById('bgCanvas');
   const parchmentCanvas = document.getElementById('parchmentCanvas');
   const inkCanvas = document.getElementById('inkCanvas');
+  const playerCanvas = document.getElementById('playerCanvas');
   const dialCanvas = document.getElementById('dialCanvas');
   const parchmentFrame = document.getElementById('parchmentFrame');
   const canvasHint = document.getElementById('canvasHint');
@@ -41,6 +42,7 @@
   const bgCtx = bgCanvas.getContext('2d');
   const parchmentCtx = parchmentCanvas.getContext('2d');
   const inkCtx = inkCanvas.getContext('2d');
+  const playerCtx = playerCanvas.getContext('2d');
   const dialCtx = dialCanvas.getContext('2d');
 
   // ---------------- Studio & Chronograph State ----------------
@@ -121,6 +123,129 @@
     }
   }
 
+  // ---------------- Player Movement State ----------------
+  const player = {
+    x: 0,
+    y: 0,
+    vx: 0,
+    vy: 0,
+    speed: 280, // px/sec
+    radius: 14,
+    angle: -Math.PI / 4,
+    initialized: false,
+  };
+
+  const keys = new Set();
+  const MOVE_KEYS = new Set([
+    'arrowup', 'arrowdown', 'arrowleft', 'arrowright',
+    'w', 'a', 's', 'd',
+  ]);
+
+  function getPlayerBounds() {
+    const rect = parchmentFrame.getBoundingClientRect();
+    const pad = 20 + player.radius; // stay inside the inner manuscript border
+    return {
+      minX: pad,
+      maxX: Math.max(pad, rect.width - pad),
+      minY: pad,
+      maxY: Math.max(pad, rect.height - pad),
+      width: rect.width,
+      height: rect.height,
+    };
+  }
+
+  function clampPlayer() {
+    const b = getPlayerBounds();
+    player.x = Math.max(b.minX, Math.min(b.maxX, player.x));
+    player.y = Math.max(b.minY, Math.min(b.maxY, player.y));
+  }
+
+  function updatePlayer(dt) {
+    let ix = 0;
+    let iy = 0;
+    if (keys.has('arrowleft') || keys.has('a')) ix -= 1;
+    if (keys.has('arrowright') || keys.has('d')) ix += 1;
+    if (keys.has('arrowup') || keys.has('w')) iy -= 1;
+    if (keys.has('arrowdown') || keys.has('s')) iy += 1;
+
+    if (ix !== 0 && iy !== 0) {
+      const inv = Math.SQRT1_2;
+      ix *= inv;
+      iy *= inv;
+    }
+
+    player.vx = ix * player.speed;
+    player.vy = iy * player.speed;
+    player.x += player.vx * dt;
+    player.y += player.vy * dt;
+
+    clampPlayer();
+
+    if (ix !== 0 || iy !== 0) {
+      player.angle = Math.atan2(iy, ix);
+      if (!state.hasDrawn) {
+        state.hasDrawn = true;
+        canvasHint.classList.add('is-hidden');
+      }
+    }
+  }
+
+  function drawPlayer() {
+    const rect = parchmentFrame.getBoundingClientRect();
+    playerCtx.clearRect(0, 0, rect.width, rect.height);
+
+    // Beat pulse scale
+    const beatPulse = state.running ? Math.max(0, 1 - state.beatPhase * 2.8) : 0;
+    const haloRadius = player.radius + 6 + beatPulse * 10;
+
+    playerCtx.save();
+    playerCtx.translate(player.x, player.y);
+
+    // Soft rhythmic halo
+    playerCtx.beginPath();
+    playerCtx.arc(0, 0, haloRadius, 0, Math.PI * 2);
+    playerCtx.fillStyle = state.beatInBar === 1 && state.running
+      ? `rgba(168, 51, 36, ${0.12 + beatPulse * 0.22})`
+      : `rgba(200, 157, 84, ${0.12 + beatPulse * 0.18})`;
+    playerCtx.fill();
+
+    // Directional brass & ink calligraphy nib
+    playerCtx.rotate(player.angle);
+    playerCtx.shadowColor = 'rgba(26, 20, 16, 0.35)';
+    playerCtx.shadowBlur = 6;
+    playerCtx.shadowOffsetY = 2;
+
+    // Nib body
+    playerCtx.beginPath();
+    playerCtx.moveTo(player.radius + 4, 0);
+    playerCtx.lineTo(-player.radius * 0.7, -player.radius * 0.72);
+    playerCtx.lineTo(-player.radius * 0.35, 0);
+    playerCtx.lineTo(-player.radius * 0.7, player.radius * 0.72);
+    playerCtx.closePath();
+    playerCtx.fillStyle = state.inkColor;
+    playerCtx.fill();
+    playerCtx.lineWidth = 1.6;
+    playerCtx.strokeStyle = '#e5c37f';
+    playerCtx.stroke();
+
+    // Nib slit / highlight
+    playerCtx.shadowColor = 'transparent';
+    playerCtx.beginPath();
+    playerCtx.moveTo(player.radius + 2, 0);
+    playerCtx.lineTo(0, 0);
+    playerCtx.strokeStyle = '#f6ebd2';
+    playerCtx.lineWidth = 1.2;
+    playerCtx.stroke();
+
+    // Center brass eyelet
+    playerCtx.beginPath();
+    playerCtx.arc(-2, 0, 2.4, 0, Math.PI * 2);
+    playerCtx.fillStyle = '#e5c37f';
+    playerCtx.fill();
+
+    playerCtx.restore();
+  }
+
   // ---------------- Procedural Parchment & Guide Lines ----------------
   function resizeStudioCanvases() {
     const rect = parchmentFrame.getBoundingClientRect();
@@ -139,15 +264,27 @@
     parchmentCanvas.height = Math.max(1, Math.floor(rect.height * dpr));
     inkCanvas.width = parchmentCanvas.width;
     inkCanvas.height = parchmentCanvas.height;
+    playerCanvas.width = parchmentCanvas.width;
+    playerCanvas.height = parchmentCanvas.height;
 
     parchmentCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     inkCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    playerCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     drawParchment(rect.width, rect.height);
 
     if (snapshot) {
       inkCtx.drawImage(snapshot, 0, 0, rect.width, rect.height);
     }
+
+    if (!player.initialized) {
+      player.x = rect.width * 0.5;
+      player.y = rect.height * 0.5;
+      player.initialized = true;
+    } else {
+      clampPlayer();
+    }
+    drawPlayer();
   }
 
   function drawParchment(w, h) {
@@ -676,6 +813,11 @@
   window.addEventListener('keydown', (e) => {
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
     const key = e.key.toLowerCase();
+    if (MOVE_KEYS.has(key)) {
+      e.preventDefault();
+      keys.add(key);
+      return;
+    }
     if (e.code === 'Space') {
       e.preventDefault();
       togglePlay();
@@ -688,6 +830,15 @@
     } else if (key === 'm') {
       muteBtn.click();
     }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    const key = e.key.toLowerCase();
+    keys.delete(key);
+  });
+
+  window.addEventListener('blur', () => {
+    keys.clear();
   });
 
   window.addEventListener('resize', () => {
@@ -726,6 +877,8 @@
       updateHUD();
     }
 
+    updatePlayer(dt);
+    drawPlayer();
     drawChronographDial();
     requestAnimationFrame(tick);
   }

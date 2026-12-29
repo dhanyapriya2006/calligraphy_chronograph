@@ -336,7 +336,8 @@ body {
 }
 
 #parchmentCanvas,
-#inkCanvas {
+#inkCanvas,
+#playerCanvas {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -347,6 +348,11 @@ body {
 #inkCanvas {
   cursor: crosshair;
   touch-action: none;
+}
+
+#playerCanvas {
+  pointer-events: none;
+  z-index: 2;
 }
 
 .canvas-hint {
