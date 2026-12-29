@@ -416,6 +416,32 @@ body {
 .corner-bl { bottom: 8px; left: 8px; border-width: 0 0 2px 2px; }
 .corner-br { bottom: 8px; right: 8px; border-width: 0 2px 2px 0; }
 
+/* ---------- Ink-Stroke Relay Overlay ---------- */
+.relay-panel {
+  position: absolute;
+  top: 28px;
+  left: 28px;
+  z-index: 4;
+  width: 192px;
+  padding: 10px 12px 12px;
+  border-radius: 12px;
+  background: rgba(24, 19, 16, 0.9);
+  border: 1px solid rgba(200, 157, 84, 0.55);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 240, 200, 0.12);
+  backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+#relayCanvas {
+  width: 148px;
+  height: 148px;
+  display: block;
+}
+
 /* ---------- Master Chronograph Overlay ---------- */
 .master-chrono-panel {
   position: absolute;

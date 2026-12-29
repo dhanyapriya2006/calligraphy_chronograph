@@ -5,6 +5,10 @@
   const inkCanvas = document.getElementById('inkCanvas');
   const playerCanvas = document.getElementById('playerCanvas');
   const dialCanvas = document.getElementById('dialCanvas');
+  const relayCanvas = document.getElementById('relayCanvas');
+  const relayStatusBadge = document.getElementById('relayStatusBadge');
+  const relayLapReadout = document.getElementById('relayLapReadout');
+  const relayLastLap = document.getElementById('relayLastLap');
   const masterChronoCanvas = document.getElementById('masterChronoCanvas');
   const syncStatusBadge = document.getElementById('syncStatusBadge');
   const masterChronoTime = document.getElementById('masterChronoTime');
@@ -48,6 +52,7 @@
   const inkCtx = inkCanvas.getContext('2d');
   const playerCtx = playerCanvas.getContext('2d');
   const dialCtx = dialCanvas.getContext('2d');
+  const relayCtx = relayCanvas.getContext('2d');
   const masterChronoCtx = masterChronoCanvas.getContext('2d');
 
   // ---------------- Studio & Chronograph State ----------------
@@ -76,6 +81,11 @@
     syncStatus: 'STANDBY',
     syncClass: 'standby',
     lastSyncTime: 0,
+    relayActive: false,
+    relayLap: 0,
+    relayElapsedMs: 0,
+    relayLapDurationMs: 2600,
+    relayLastLapMs: null,
   };
 
   let audioCtx = null;
@@ -540,6 +550,137 @@
     dialCtx.fill();
   }
 
+  // ---------------- Ink-Stroke Relay 01 (Rotating Lap-Hand) ----------------
+  function setRelayBadge(label, cls) {
+    relayStatusBadge.textContent = label;
+    relayStatusBadge.className = `sync-status-badge ${cls}`;
+  }
+
+  function activateRelay() {
+    ensureAudio();
+    if (!state.running) {
+      togglePlay();
+    }
+    if (!state.relayActive) {
+      state.relayActive = true;
+      state.relayLap = 1;
+      state.relayElapsedMs = 0;
+      setRelayBadge('RELAY ACTIVE', 'locked');
+      showJudgement('RELAY STARTED', 'good');
+      relayLapReadout.textContent = `LAP ${String(state.relayLap).padStart(2, '0')}`;
+      return;
+    }
+
+    // Complete/trigger lap pulse & check proximity to 12 o'clock target zone
+    const progress = (state.relayElapsedMs % state.relayLapDurationMs) / state.relayLapDurationMs;
+    const dist = Math.min(progress, 1 - progress);
+    state.relayLastLapMs = state.relayElapsedMs;
+
+    if (dist <= 0.12) {
+      state.score += 150;
+      state.combo += 1;
+      state.inkLevel = Math.min(100, state.inkLevel + 10);
+      setRelayBadge('LAP HIT!', 'perfect');
+      setSyncStatus('PERFECT SYNC', 'perfect');
+      showJudgement('RELAY +150', 'perfect');
+    } else if (dist <= 0.24) {
+      state.score += 75;
+      state.combo += 1;
+      setRelayBadge('LAP GOOD', 'drifting');
+      showJudgement('RELAY +75', 'good');
+    } else {
+      state.combo = 0;
+      setRelayBadge('LAPPED EARLY', 'unsynced');
+      showJudgement('RELAY EARLY', 'off');
+    }
+
+    state.relayLap += 1;
+    state.relayElapsedMs = 0;
+    relayLapReadout.textContent = `LAP ${String(state.relayLap).padStart(2, '0')}`;
+    relayLastLap.textContent = `LAST ${(state.relayLastLapMs / 1000).toFixed(2)}s · SPACE`;
+    updateHUD();
+  }
+
+  function drawRelayDial() {
+    const w = relayCanvas.width;
+    const h = relayCanvas.height;
+    const cx = w / 2;
+    const cy = h / 2;
+    const r = Math.min(cx, cy) - 8;
+
+    relayCtx.clearRect(0, 0, w, h);
+
+    // Dial face
+    const face = relayCtx.createRadialGradient(cx, cy, 8, cx, cy, r);
+    face.addColorStop(0, '#2c221b');
+    face.addColorStop(1, '#120e0b');
+    relayCtx.fillStyle = face;
+    relayCtx.beginPath();
+    relayCtx.arc(cx, cy, r, 0, Math.PI * 2);
+    relayCtx.fill();
+
+    // Brass rim
+    relayCtx.strokeStyle = state.relayActive ? '#e5c37f' : '#8d6c37';
+    relayCtx.lineWidth = 3;
+    relayCtx.stroke();
+
+    // Target sync zone at 12 o'clock
+    relayCtx.strokeStyle = 'rgba(168, 51, 36, 0.72)';
+    relayCtx.lineWidth = 7;
+    relayCtx.beginPath();
+    relayCtx.arc(cx, cy, r - 11, -Math.PI / 2 - 0.34, -Math.PI / 2 + 0.34);
+    relayCtx.stroke();
+
+    // Quadrant ticks
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 - Math.PI / 2;
+      relayCtx.strokeStyle = i === 0 ? '#ff9c8c' : 'rgba(229, 195, 127, 0.55)';
+      relayCtx.lineWidth = i === 0 ? 2.5 : 1.5;
+      relayCtx.beginPath();
+      relayCtx.moveTo(cx + Math.cos(a) * (r - 18), cy + Math.sin(a) * (r - 18));
+      relayCtx.lineTo(cx + Math.cos(a) * (r - 4), cy + Math.sin(a) * (r - 4));
+      relayCtx.stroke();
+    }
+
+    const progress = state.relayActive
+      ? (state.relayElapsedMs % state.relayLapDurationMs) / state.relayLapDurationMs
+      : 0;
+    const handAngle = progress * Math.PI * 2 - Math.PI / 2;
+
+    // Ink-stroke progress arc
+    if (state.relayActive) {
+      relayCtx.strokeStyle = '#c89d54';
+      relayCtx.lineWidth = 4;
+      relayCtx.lineCap = 'round';
+      relayCtx.beginPath();
+      relayCtx.arc(cx, cy, r - 20, -Math.PI / 2, handAngle);
+      relayCtx.stroke();
+    }
+
+    // Rotating lap-hand
+    relayCtx.save();
+    relayCtx.translate(cx, cy);
+    relayCtx.rotate(handAngle);
+    relayCtx.strokeStyle = state.relayActive ? '#ff8b78' : 'rgba(229, 195, 127, 0.5)';
+    relayCtx.lineWidth = 3;
+    relayCtx.lineCap = 'round';
+    relayCtx.beginPath();
+    relayCtx.moveTo(-12, 0);
+    relayCtx.lineTo(r - 14, 0);
+    relayCtx.stroke();
+    relayCtx.restore();
+
+    // Center pivot jewel
+    relayCtx.fillStyle = '#c89d54';
+    relayCtx.beginPath();
+    relayCtx.arc(cx, cy, 6, 0, Math.PI * 2);
+    relayCtx.fill();
+    relayCtx.fillStyle = state.relayActive ? '#a83324' : '#33261b';
+    relayCtx.beginPath();
+    relayCtx.arc(cx, cy, 2.8, 0, Math.PI * 2);
+    relayCtx.fill();
+  }
+
   // ---------------- Master Chronograph (Central Rotating Clock Hand) ----------------
   function setSyncStatus(label, cls) {
     state.syncStatus = label;
@@ -858,6 +999,13 @@
     state.running = false;
     state.elapsedMs = 0;
     state.currentBeatIndex = -1;
+    state.relayActive = false;
+    state.relayLap = 0;
+    state.relayElapsedMs = 0;
+    state.relayLastLapMs = null;
+    relayLapReadout.textContent = 'LAP 00';
+    relayLastLap.textContent = 'LAST --.--s · SPACE';
+    setRelayBadge('SPACE TO START', 'standby');
     state.bar = 1;
     state.beatInBar = 1;
     state.beatPhase = 0;
@@ -959,6 +1107,8 @@
     }
     if (e.code === 'Space') {
       e.preventDefault();
+      activateRelay();
+    } else if (key === 'p') {
       togglePlay();
     } else if (key === 'b') {
       judgeSyncAction();
@@ -997,6 +1147,9 @@
       const deltaMs = now - state.lastFrameTime;
       state.lastFrameTime = now;
       state.elapsedMs += deltaMs;
+      if (state.relayActive) {
+        state.relayElapsedMs += deltaMs;
+      }
 
       const msPerBeat = 60000 / state.bpm;
       const totalBeats = state.elapsedMs / msPerBeat;
@@ -1019,6 +1172,7 @@
     updatePlayer(dt);
     drawPlayer();
     drawChronographDial();
+    drawRelayDial();
     drawMasterChronograph();
     requestAnimationFrame(tick);
   }

@@ -83,6 +83,21 @@
         <!-- Subtle floating beat pulse ring overlay -->
         <div id="beatPulseRing" class="beat-pulse-ring" aria-hidden="true"></div>
 
+        <!-- Ink-Stroke Relay Overlay -->
+        <aside id="relayPanel" class="relay-panel" aria-label="Ink-Stroke Relay">
+          <div class="master-chrono-header">
+            <span class="master-chrono-title">INK-STROKE RELAY 01</span>
+            <span id="relayStatusBadge" class="sync-status-badge standby">SPACE TO START</span>
+          </div>
+          <div class="master-chrono-dial-wrap">
+            <canvas id="relayCanvas" width="160" height="160"></canvas>
+          </div>
+          <div class="master-chrono-readout">
+            <div id="relayLapReadout" class="master-chrono-time mono-readout">LAP 00</div>
+            <div id="relayLastLap" class="master-chrono-meta mono-readout">LAST --.--s · SPACE</div>
+          </div>
+        </aside>
+
         <!-- Master Chronograph Overlay -->
         <aside id="masterChronoPanel" class="master-chrono-panel" aria-label="Master Chronograph">
           <div class="master-chrono-header">
