@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calligraphy Chronograph — 2D Parchment Studio</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Layered Ink-Wash Desk Background -->
+  <canvas id="bgCanvas" aria-hidden="true"></canvas>
+
+  <div class="studio-shell">
+    <!-- Top Game HUD -->
+    <header class="hud-bar">
+      <div class="hud-group hud-brand">
+        <div class="seal-stamp" aria-hidden="true">墨</div>
+        <div>
+          <h1 class="studio-title">Calligraphy Chronograph</h1>
+          <p class="studio-subtitle">2D Parchment Studio</p>
+        </div>
+      </div>
+
+      <!-- Player Master Beat Indicator -->
+      <section class="master-beat-panel" aria-label="Master Beat Indicator">
+        <div class="beat-meta">
+          <span id="barBeatDisplay" class="mono-readout">BAR 01 · BEAT 1</span>
+          <span id="phaseLabel" class="phase-label">READY</span>
+        </div>
+        <div class="beat-track">
+          <div id="beatOrbs" class="beat-orbs" role="status" aria-live="polite"></div>
+          <div class="beat-progress-rail">
+            <div id="beatProgressFill" class="beat-progress-fill"></div>
+          </div>
+        </div>
+        <div id="judgementBadge" class="judgement-badge" aria-live="polite"></div>
+      </section>
+
+      <!-- Score / Streak / Accuracy / Ink HUD -->
+      <div class="hud-group hud-stats">
+        <div class="stat-card">
+          <span class="stat-label">SCORE</span>
+          <span id="scoreValue" class="stat-value mono-readout">00000</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">COMBO</span>
+          <span id="comboValue" class="stat-value mono-readout">0x</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">ACCURACY</span>
+          <span id="accuracyValue" class="stat-value mono-readout">--%</span>
+        </div>
+        <div class="stat-card ink-stat">
+          <span class="stat-label">INK</span>
+          <div class="ink-meter" aria-label="Ink reservoir">
+            <div id="inkFill" class="ink-fill" style="width: 100%"></div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main 2D Parchment Studio Stage -->
+    <main class="studio-stage">
+      <div id="parchmentFrame" class="parchment-frame">
+        <!-- Corner brass flourishes -->
+        <span class="corner corner-tl" aria-hidden="true"></span>
+        <span class="corner corner-tr" aria-hidden="true"></span>
+        <span class="corner corner-bl" aria-hidden="true"></span>
+        <span class="corner corner-br" aria-hidden="true"></span>
+
+        <!-- Parchment texture & guide lines canvas (static/resized) -->
+        <canvas id="parchmentCanvas"></canvas>
+        <!-- Active calligraphy ink drawing canvas -->
+        <canvas id="inkCanvas"></canvas>
+
+        <!-- Watermark hint when empty -->
+        <div id="canvasHint" class="canvas-hint">
+          Press <strong>Play</strong> &amp; draw strokes in rhythm on the parchment — or tap <strong>Sync Beat (B)</strong>
+        </div>
+
+        <!-- Subtle floating beat pulse ring overlay -->
+        <div id="beatPulseRing" class="beat-pulse-ring" aria-hidden="true"></div>
+      </div>
+    </main>
+
+    <!-- Bottom Chronograph Control System -->
+    <footer class="chronograph-deck" aria-label="Chronograph Control System">
+      <!-- Radial Chronograph Dial -->
+      <div class="chrono-dial-wrap">
+        <canvas id="dialCanvas" width="110" height="110" aria-label="Chronograph beat dial"></canvas>
+        <div id="elapsedTime" class="chrono-time mono-readout">00:00.00</div>
+      </div>
+
+      <!-- Transport Controls -->
+      <div class="control-cluster transport-cluster">
+        <button id="playPauseBtn" class="btn btn-primary" type="button" title="Space">
+          <span id="playPauseIcon">▶</span>
+          <span id="playPauseLabel">Play</span>
+        </button>
+        <button id="syncBeatBtn" class="btn btn-accent" type="button" title="B">
+          ✦ Sync Beat
+        </button>
+        <button id="resetBtn" class="btn" type="button" title="R">
+          ↺ Reset
+        </button>
+        <button id="clearInkBtn" class="btn" type="button" title="C">
+          ✕ Clear Ink
+        </button>
+      </div>
+
+      <!-- Tempo & Signature Controls -->
+      <div class="control-cluster tempo-cluster">
+        <div class="control-item">
+          <label for="bpmSlider" class="control-label">
+            TEMPO <strong id="bpmValue" class="mono-readout">90 BPM</strong>
+          </label>
+          <div class="bpm-row">
+            <button id="bpmDown" class="btn btn-sm" type="button" aria-label="Decrease BPM">−</button>
+            <input id="bpmSlider" type="range" min="40" max="200" value="90" step="1" />
+            <button id="bpmUp" class="btn btn-sm" type="button" aria-label="Increase BPM">+</button>
+            <button id="tapTempoBtn" class="btn btn-sm" type="button">Tap</button>
+          </div>
+        </div>
+
+        <div class="control-item">
+          <label for="timeSigSelect" class="control-label">SIGNATURE</label>
+          <select id="timeSigSelect" class="studio-select">
+            <option value="4" selected>4 / 4</option>
+            <option value="3">3 / 4</option>
+            <option value="6">6 / 8</option>
+            <option value="2">2 / 4</option>
+          </select>
+        </div>
+
+        <div class="control-item">
+          <label class="control-label">AUDIO &amp; GUIDES</label>
+          <div class="toggle-row">
+            <button id="muteBtn" class="btn btn-sm is-active" type="button" title="M">🔊 On</button>
+            <button id="guidesBtn" class="btn btn-sm is-active" type="button">≡ Guides</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Nib & Ink Palette -->
+      <div class="control-cluster tool-cluster">
+        <div class="control-item">
+          <label for="nibSelect" class="control-label">NIB</label>
+          <select id="nibSelect" class="studio-select">
+            <option value="broad" selected>Broad Edge</option>
+            <option value="pointed">Pointed</option>
+            <option value="brush">Brush</option>
+          </select>
+        </div>
+        <div class="control-item">
+          <span class="control-label">INK</span>
+          <div class="swatch-row" role="radiogroup" aria-label="Ink color">
+            <button class="swatch is-selected" data-color="#1a1410" title="Sumi Black" style="--swatch:#1a1410" type="button"></button>
+            <button class="swatch" data-color="#4e3422" title="Iron Gall Sepia" style="--swatch:#4e3422" type="button"></button>
+            <button class="swatch" data-color="#9b2c20" title="Vermilion Seal" style="--swatch:#9b2c20" type="button"></button>
+            <button class="swatch" data-color="#22354e" title="Indigo Ink" style="--swatch:#22354e" type="button"></button>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
