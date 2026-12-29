@@ -529,6 +529,16 @@ body {
     inset 0 0 60px rgba(48, 34, 18, 0.45);
 }
 
+.parchment-frame.is-zero-friction {
+  filter: contrast(1.06) saturate(1.08);
+  box-shadow:
+    0 22px 60px rgba(0, 0, 0, 0.65),
+    0 0 0 2px #7db3f5,
+    0 0 34px rgba(125, 179, 245, 0.42),
+    0 0 0 6px rgba(28, 22, 17, 0.85),
+    inset 0 0 40px rgba(48, 82, 130, 0.22);
+}
+
 .friction-badge {
   font-family: var(--mono);
   font-size: 10px;
@@ -548,6 +558,13 @@ body {
   border-color: #f0b575;
   color: #fff3e2;
   box-shadow: 0 0 10px rgba(240, 181, 117, 0.38);
+}
+
+.friction-badge.zero {
+  background: rgba(48, 92, 148, 0.88);
+  border-color: #9ecbff;
+  color: #ebf4ff;
+  box-shadow: 0 0 10px rgba(125, 179, 245, 0.45);
 }
 
 @keyframes syncedInkPulse {

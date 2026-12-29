@@ -130,7 +130,7 @@
     relay3SplitProgress: null,
     relay3SplitTimeMs: null,
     relay3SplitSynced: false,
-    highFriction: false,
+    frictionMode: 'normal', // 'normal' | 'high' | 'zero'
     frictionScale: 1,
   };
 
@@ -238,7 +238,11 @@
       iy *= inv;
     }
 
-    const speedScale = state.highFriction ? 0.68 : 1;
+    const speedScale = state.frictionMode === 'high'
+      ? 0.68
+      : state.frictionMode === 'zero'
+        ? 1.45
+        : 1;
     player.vx = ix * player.speed * speedScale;
     player.vy = iy * player.speed * speedScale;
     player.x += player.vx * dt;
@@ -1478,13 +1482,30 @@
   });
 
   function toggleFriction() {
-    state.highFriction = !state.highFriction;
-    state.frictionScale = state.highFriction ? 0.48 : 1;
-    frictionBtn.classList.toggle('is-active', state.highFriction);
-    parchmentFrame.classList.toggle('is-high-friction', state.highFriction);
-    frictionStatusBadge.textContent = state.highFriction ? 'HIGH 0.48×' : 'NORMAL 1.0×';
-    frictionStatusBadge.className = state.highFriction ? 'friction-badge high' : 'friction-badge normal';
-    showJudgement(state.highFriction ? 'HIGH FRICTION ON' : 'FRICTION NORMAL', state.highFriction ? 'good' : 'off');
+    // Cycle: normal -> high -> zero -> normal
+    if (state.frictionMode === 'normal') {
+      state.frictionMode = 'high';
+      state.frictionScale = 0.48;
+      frictionStatusBadge.textContent = 'HIGH 0.48×';
+      frictionStatusBadge.className = 'friction-badge high';
+      showJudgement('HIGH FRICTION 0.48×', 'good');
+    } else if (state.frictionMode === 'high') {
+      state.frictionMode = 'zero';
+      state.frictionScale = 1.85;
+      frictionStatusBadge.textContent = 'ZERO 1.85×';
+      frictionStatusBadge.className = 'friction-badge zero';
+      showJudgement('ZERO FRICTION 1.85×', 'perfect');
+    } else {
+      state.frictionMode = 'normal';
+      state.frictionScale = 1;
+      frictionStatusBadge.textContent = 'NORMAL 1.0×';
+      frictionStatusBadge.className = 'friction-badge normal';
+      showJudgement('FRICTION NORMAL', 'off');
+    }
+
+    frictionBtn.classList.toggle('is-active', state.frictionMode !== 'normal');
+    parchmentFrame.classList.toggle('is-high-friction', state.frictionMode === 'high');
+    parchmentFrame.classList.toggle('is-zero-friction', state.frictionMode === 'zero');
   }
 
   frictionBtn.addEventListener('click', toggleFriction);
