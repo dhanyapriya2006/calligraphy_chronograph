@@ -82,6 +82,21 @@
 
         <!-- Subtle floating beat pulse ring overlay -->
         <div id="beatPulseRing" class="beat-pulse-ring" aria-hidden="true"></div>
+
+        <!-- Master Chronograph Overlay -->
+        <aside id="masterChronoPanel" class="master-chrono-panel" aria-label="Master Chronograph">
+          <div class="master-chrono-header">
+            <span class="master-chrono-title">MASTER CHRONOGRAPH</span>
+            <span id="syncStatusBadge" class="sync-status-badge standby">STANDBY</span>
+          </div>
+          <div class="master-chrono-dial-wrap">
+            <canvas id="masterChronoCanvas" width="160" height="160"></canvas>
+          </div>
+          <div class="master-chrono-readout">
+            <div id="masterChronoTime" class="master-chrono-time mono-readout">00:00.00</div>
+            <div id="masterChronoMeta" class="master-chrono-meta mono-readout">BAR 01 · B1 · 00%</div>
+          </div>
+        </aside>
       </div>
     </main>
 

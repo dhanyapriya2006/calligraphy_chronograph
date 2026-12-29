@@ -5,6 +5,10 @@
   const inkCanvas = document.getElementById('inkCanvas');
   const playerCanvas = document.getElementById('playerCanvas');
   const dialCanvas = document.getElementById('dialCanvas');
+  const masterChronoCanvas = document.getElementById('masterChronoCanvas');
+  const syncStatusBadge = document.getElementById('syncStatusBadge');
+  const masterChronoTime = document.getElementById('masterChronoTime');
+  const masterChronoMeta = document.getElementById('masterChronoMeta');
   const parchmentFrame = document.getElementById('parchmentFrame');
   const canvasHint = document.getElementById('canvasHint');
   const beatPulseRing = document.getElementById('beatPulseRing');
@@ -44,6 +48,7 @@
   const inkCtx = inkCanvas.getContext('2d');
   const playerCtx = playerCanvas.getContext('2d');
   const dialCtx = dialCanvas.getContext('2d');
+  const masterChronoCtx = masterChronoCanvas.getContext('2d');
 
   // ---------------- Studio & Chronograph State ----------------
   const state = {
@@ -68,6 +73,9 @@
     hasDrawn: false,
     tapTimes: [],
     judgementTimer: null,
+    syncStatus: 'STANDBY',
+    syncClass: 'standby',
+    lastSyncTime: 0,
   };
 
   let audioCtx = null;
@@ -532,6 +540,130 @@
     dialCtx.fill();
   }
 
+  // ---------------- Master Chronograph (Central Rotating Clock Hand) ----------------
+  function setSyncStatus(label, cls) {
+    state.syncStatus = label;
+    state.syncClass = cls;
+    syncStatusBadge.textContent = label;
+    syncStatusBadge.className = `sync-status-badge ${cls}`;
+  }
+
+  function drawMasterChronograph() {
+    const w = masterChronoCanvas.width;
+    const h = masterChronoCanvas.height;
+    const cx = w / 2;
+    const cy = h / 2;
+    const r = Math.min(cx, cy) - 8;
+
+    masterChronoCtx.clearRect(0, 0, w, h);
+
+    // Outer ambient glow
+    const isDownbeat = state.running && state.beatInBar === 1;
+    const face = masterChronoCtx.createRadialGradient(cx, cy, 8, cx, cy, r);
+    face.addColorStop(0, '#30251c');
+    face.addColorStop(0.75, '#191410');
+    face.addColorStop(1, '#0f0c0a');
+    masterChronoCtx.fillStyle = face;
+    masterChronoCtx.beginPath();
+    masterChronoCtx.arc(cx, cy, r, 0, Math.PI * 2);
+    masterChronoCtx.fill();
+
+    // Brass bezel ring
+    masterChronoCtx.strokeStyle = isDownbeat ? '#e87868' : '#c89d54';
+    masterChronoCtx.lineWidth = 3.5;
+    masterChronoCtx.stroke();
+
+    // Inner hairline ring
+    masterChronoCtx.strokeStyle = 'rgba(229, 195, 127, 0.25)';
+    masterChronoCtx.lineWidth = 1;
+    masterChronoCtx.beginPath();
+    masterChronoCtx.arc(cx, cy, r - 10, 0, Math.PI * 2);
+    masterChronoCtx.stroke();
+
+    // 24 subtle sub-ticks around the rim
+    for (let i = 0; i < 24; i++) {
+      const angle = (i / 24) * Math.PI * 2 - Math.PI / 2;
+      const inner = i % 6 === 0 ? r - 12 : r - 6;
+      masterChronoCtx.strokeStyle = i % 6 === 0
+        ? 'rgba(229, 195, 127, 0.55)'
+        : 'rgba(200, 157, 84, 0.28)';
+      masterChronoCtx.lineWidth = i % 6 === 0 ? 1.8 : 1;
+      masterChronoCtx.beginPath();
+      masterChronoCtx.moveTo(cx + Math.cos(angle) * inner, cy + Math.sin(angle) * inner);
+      masterChronoCtx.lineTo(cx + Math.cos(angle) * (r - 2), cy + Math.sin(angle) * (r - 2));
+      masterChronoCtx.stroke();
+    }
+
+    // Major beat ticks & numbers
+    masterChronoCtx.font = '700 11px Consolas, monospace';
+    masterChronoCtx.textAlign = 'center';
+    masterChronoCtx.textBaseline = 'middle';
+    for (let i = 0; i < state.beatsPerBar; i++) {
+      const angle = (i / state.beatsPerBar) * Math.PI * 2 - Math.PI / 2;
+      const tx = cx + Math.cos(angle) * (r - 24);
+      const ty = cy + Math.sin(angle) * (r - 24);
+      const isCurrent = state.running && state.beatInBar === i + 1;
+      masterChronoCtx.fillStyle = isCurrent
+        ? (i === 0 ? '#ff9c8c' : '#fff3d1')
+        : 'rgba(229, 195, 127, 0.72)';
+      masterChronoCtx.fillText(String(i + 1), tx, ty);
+    }
+
+    // Sweep arc & rotating central clock hand
+    const barProgress = state.running || state.elapsedMs > 0
+      ? ((state.beatInBar - 1) + state.beatPhase) / state.beatsPerBar
+      : 0;
+    const handAngle = barProgress * Math.PI * 2 - Math.PI / 2;
+
+    masterChronoCtx.strokeStyle = isDownbeat
+      ? 'rgba(232, 120, 104, 0.55)'
+      : 'rgba(229, 195, 127, 0.42)';
+    masterChronoCtx.lineWidth = 4;
+    masterChronoCtx.beginPath();
+    masterChronoCtx.arc(cx, cy, r - 15, -Math.PI / 2, handAngle);
+    masterChronoCtx.stroke();
+
+    // Central rotating clock hand with counterweight
+    masterChronoCtx.save();
+    masterChronoCtx.translate(cx, cy);
+    masterChronoCtx.rotate(handAngle);
+
+    // Tail counterweight
+    masterChronoCtx.strokeStyle = 'rgba(200, 157, 84, 0.75)';
+    masterChronoCtx.lineWidth = 2.5;
+    masterChronoCtx.beginPath();
+    masterChronoCtx.moveTo(-16, 0);
+    masterChronoCtx.lineTo(0, 0);
+    masterChronoCtx.stroke();
+
+    // Main pointer hand
+    masterChronoCtx.strokeStyle = isDownbeat ? '#ff8b78' : '#f7e1a8';
+    masterChronoCtx.lineWidth = 3;
+    masterChronoCtx.lineCap = 'round';
+    masterChronoCtx.beginPath();
+    masterChronoCtx.moveTo(0, 0);
+    masterChronoCtx.lineTo(r - 16, 0);
+    masterChronoCtx.stroke();
+
+    masterChronoCtx.restore();
+
+    // Center brass cap & vermilion jewel
+    masterChronoCtx.fillStyle = '#c89d54';
+    masterChronoCtx.beginPath();
+    masterChronoCtx.arc(cx, cy, 7, 0, Math.PI * 2);
+    masterChronoCtx.fill();
+
+    masterChronoCtx.fillStyle = state.running ? '#a83324' : '#3a2c20';
+    masterChronoCtx.beginPath();
+    masterChronoCtx.arc(cx, cy, 3.2, 0, Math.PI * 2);
+    masterChronoCtx.fill();
+
+    // Timing readout
+    masterChronoTime.textContent = formatElapsed(state.elapsedMs);
+    const pct = String(Math.round(state.beatPhase * 100)).padStart(2, '0');
+    masterChronoMeta.textContent = `BAR ${String(state.bar).padStart(2, '0')} · B${state.beatInBar} · ${pct}%`;
+  }
+
   // ---------------- Timing Judgement & HUD ----------------
   function judgeSyncAction() {
     if (!state.running) {
@@ -553,19 +685,23 @@
       points = 100 * Math.min(4, 1 + Math.floor(state.combo / 5));
       acc = 100;
       state.inkLevel = Math.min(100, state.inkLevel + 6);
+      setSyncStatus('PERFECT SYNC', 'perfect');
     } else if (dist <= 0.28) {
       label = state.beatPhase > 0.5 ? 'EARLY +50' : 'LATE +50';
       cls = 'good';
       state.combo += 1;
       points = 50;
       acc = 70;
+      setSyncStatus('DRIFTING', 'drifting');
     } else {
       label = 'OFF BEAT';
       cls = 'off';
       state.combo = 0;
       points = 0;
       acc = 20;
+      setSyncStatus('OUT OF SYNC', 'unsynced');
     }
+    state.lastSyncTime = performance.now();
 
     state.score += points;
     state.totalAccuracySum += acc;
@@ -712,6 +848,7 @@
     playPauseIcon.textContent = state.running ? '❚❚' : '▶';
     playPauseLabel.textContent = state.running ? 'Pause' : 'Play';
     phaseLabel.textContent = state.running ? 'RUNNING' : 'PAUSED';
+    setSyncStatus(state.running ? 'LOCKED' : 'PAUSED', state.running ? 'locked' : 'paused');
     if (state.running) {
       state.lastFrameTime = performance.now();
     }
@@ -733,9 +870,11 @@
     playPauseIcon.textContent = '▶';
     playPauseLabel.textContent = 'Play';
     phaseLabel.textContent = 'READY';
+    setSyncStatus('STANDBY', 'standby');
     highlightBeatOrb(0);
     updateHUD();
     drawChronographDial();
+    drawMasterChronograph();
   }
 
   function clearInk() {
@@ -880,6 +1019,7 @@
     updatePlayer(dt);
     drawPlayer();
     drawChronographDial();
+    drawMasterChronograph();
     requestAnimationFrame(tick);
   }
 
