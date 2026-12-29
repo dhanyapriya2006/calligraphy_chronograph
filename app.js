@@ -40,6 +40,7 @@
   const judgementBadge = document.getElementById('judgementBadge');
 
   const scoreValue = document.getElementById('scoreValue');
+  const frictionStatusBadge = document.getElementById('frictionStatusBadge');
   const syncPointsValue = document.getElementById('syncPointsValue');
   const comboValue = document.getElementById('comboValue');
   const accuracyValue = document.getElementById('accuracyValue');
@@ -61,6 +62,7 @@
   const timeSigSelect = document.getElementById('timeSigSelect');
   const muteBtn = document.getElementById('muteBtn');
   const guidesBtn = document.getElementById('guidesBtn');
+  const frictionBtn = document.getElementById('frictionBtn');
   const nibSelect = document.getElementById('nibSelect');
   const swatches = Array.from(document.querySelectorAll('.swatch'));
 
@@ -128,6 +130,8 @@
     relay3SplitProgress: null,
     relay3SplitTimeMs: null,
     relay3SplitSynced: false,
+    highFriction: false,
+    frictionScale: 1,
   };
 
   let audioCtx = null;
@@ -234,8 +238,9 @@
       iy *= inv;
     }
 
-    player.vx = ix * player.speed;
-    player.vy = iy * player.speed;
+    const speedScale = state.highFriction ? 0.68 : 1;
+    player.vx = ix * player.speed * speedScale;
+    player.vy = iy * player.speed * speedScale;
     player.x += player.vx * dt;
     player.y += player.vy * dt;
 
@@ -1472,6 +1477,18 @@
     muteBtn.classList.toggle('is-active', state.audioEnabled);
   });
 
+  function toggleFriction() {
+    state.highFriction = !state.highFriction;
+    state.frictionScale = state.highFriction ? 0.48 : 1;
+    frictionBtn.classList.toggle('is-active', state.highFriction);
+    parchmentFrame.classList.toggle('is-high-friction', state.highFriction);
+    frictionStatusBadge.textContent = state.highFriction ? 'HIGH 0.48×' : 'NORMAL 1.0×';
+    frictionStatusBadge.className = state.highFriction ? 'friction-badge high' : 'friction-badge normal';
+    showJudgement(state.highFriction ? 'HIGH FRICTION ON' : 'FRICTION NORMAL', state.highFriction ? 'good' : 'off');
+  }
+
+  frictionBtn.addEventListener('click', toggleFriction);
+
   guidesBtn.addEventListener('click', () => {
     state.showGuides = !state.showGuides;
     guidesBtn.classList.toggle('is-active', state.showGuides);
@@ -1520,6 +1537,8 @@
       clearInk();
     } else if (key === 'm') {
       muteBtn.click();
+    } else if (key === 'f') {
+      toggleFriction();
     }
   });
 
@@ -1546,7 +1565,7 @@
     renderBackground(dt);
 
     if (state.running) {
-      const deltaMs = now - state.lastFrameTime;
+      const deltaMs = (now - state.lastFrameTime) * state.frictionScale;
       state.lastFrameTime = now;
       state.elapsedMs += deltaMs;
       if (state.relayActive) {
