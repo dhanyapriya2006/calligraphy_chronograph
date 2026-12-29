@@ -227,7 +227,57 @@
     radius: 14,
     angle: -Math.PI / 4,
     initialized: false,
+    blockedTimer: 0,
+    blotCooldown: 0,
   };
+
+  // Moving blotting ink spills that travel across the parchment studio
+  const inkSpills = [
+    { x: 0.34, y: 0.35, r: 22, vx: 0.055, vy: 0.032, angle: 0 },
+    { x: 0.68, y: 0.64, r: 25, vx: -0.048, vy: 0.028, angle: 1.2 },
+    { x: 0.52, y: 0.24, r: 19, vx: 0.04, vy: -0.042, angle: 2.4 },
+  ];
+
+  function updateAndDrawInkSpills(ctx, w, h, dt) {
+    const moveScale = state.running ? state.frictionScale : 0.4;
+    ctx.save();
+    for (const s of inkSpills) {
+      s.x += s.vx * dt * moveScale;
+      s.y += s.vy * dt * moveScale;
+      s.angle += dt * 0.6 * moveScale;
+
+      if (s.x < 0.06 || s.x > 0.94) s.vx *= -1;
+      if (s.y < 0.08 || s.y > 0.92) s.vy *= -1;
+      s.x = Math.max(0.06, Math.min(0.94, s.x));
+      s.y = Math.max(0.08, Math.min(0.92, s.y));
+
+      const px = s.x * w;
+      const py = s.y * h;
+
+      // Draw organic blotting ink spill
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(s.angle);
+      ctx.fillStyle = 'rgba(22, 16, 13, 0.78)';
+      ctx.beginPath();
+      const lobes = 8;
+      for (let i = 0; i <= lobes * 4; i++) {
+        const a = (i / (lobes * 4)) * Math.PI * 2;
+        const wobble = 1 + 0.18 * Math.sin(a * lobes) + 0.08 * Math.cos(a * 3);
+        const rr = s.r * wobble;
+        if (i === 0) ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+        else ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+      }
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(168, 51, 36, 0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
 
   const keys = new Set();
   const MOVE_KEYS = new Set([
@@ -255,6 +305,12 @@
   }
 
   function updatePlayer(dt) {
+    if (player.blotCooldown > 0) player.blotCooldown = Math.max(0, player.blotCooldown - dt);
+    if (player.blockedTimer > 0) {
+      player.blockedTimer = Math.max(0, player.blockedTimer - dt);
+      return;
+    }
+
     let ix = 0;
     let iy = 0;
     if (keys.has('arrowleft') || keys.has('a')) ix -= 1;
@@ -279,6 +335,32 @@
     player.y += player.vy * dt;
 
     clampPlayer();
+
+    // Check collision with moving blotting ink spills
+    if (player.blotCooldown <= 0) {
+      const rect = parchmentFrame.getBoundingClientRect();
+      for (const s of inkSpills) {
+        const sx = s.x * rect.width;
+        const sy = s.y * rect.height;
+        const dist = Math.hypot(player.x - sx, player.y - sy);
+        if (dist < s.r + player.radius * 0.7) {
+          player.blockedTimer = 1.1;
+          player.blotCooldown = 1.8;
+          // Push player gently out of the blot
+          const nx = dist > 0.1 ? (player.x - sx) / dist : 1;
+          const ny = dist > 0.1 ? (player.y - sy) / dist : 0;
+          player.x = sx + nx * (s.r + player.radius + 6);
+          player.y = sy + ny * (s.r + player.radius + 6);
+          clampPlayer();
+          parchmentFrame.classList.add('is-fail-flash');
+          showJudgement('INK BLOTTED! BLOCKED', 'off');
+          setTimeout(() => {
+            parchmentFrame.classList.remove('is-fail-flash');
+          }, 320);
+          break;
+        }
+      }
+    }
 
     if (ix !== 0 || iy !== 0) {
       player.angle = Math.atan2(iy, ix);
@@ -334,6 +416,7 @@
     const rect = parchmentFrame.getBoundingClientRect();
     playerCtx.clearRect(0, 0, rect.width, rect.height);
     drawInkDecorations(playerCtx, rect.width, rect.height, dt);
+    updateAndDrawInkSpills(playerCtx, rect.width, rect.height, dt);
 
     // Beat pulse scale
     const beatPulse = state.running ? Math.max(0, 1 - state.beatPhase * 2.8) : 0;
