@@ -253,7 +253,9 @@
     { pattern: 'orbit', cx: 0.64, cy: 0.56, rx: 0.14, ry: 0.16, x: 0.78, y: 0.56, r: 24, speed: 0.95, angle: 1.2, phase: 0 },
     { pattern: 'wave', baseY: 0.28, ampY: 0.08, x: 0.5, y: 0.28, r: 19, vx: 0.075, angle: 2.4, phase: 0 },
     { pattern: 'vertical', baseX: 0.42, x: 0.42, y: 0.72, r: 20, vy: 0.08, angle: 0.7, phase: 1.1 },
-    { pattern: 'orbit', cx: 0.3, cy: 0.68, rx: 0.09, ry: 0.1, x: 0.39, y: 0.68, r: 17, speed: -1.3, angle: 2.1, phase: 1.8 },
+    // Guarding relay locations on the left & Master Chronograph on the right
+    { pattern: 'orbit', cx: 0.19, cy: 0.32, rx: 0.08, ry: 0.14, x: 0.27, y: 0.32, r: 17, speed: -1.35, angle: 2.1, phase: 0.5 },
+    { pattern: 'orbit', cx: 0.84, cy: 0.26, rx: 0.09, ry: 0.11, x: 0.75, y: 0.26, r: 16, speed: 1.25, angle: 0.4, phase: 1.4 },
   ];
 
   function updateAndDrawInkSpills(ctx, w, h, dt) {
@@ -1999,16 +2001,25 @@
     }
     if (e.code === 'Space') {
       e.preventDefault();
+      if (player.blockedTimer > 0) {
+        showJudgement('BLOCKED BY INK!', 'off');
+        return;
+      }
       activateRelay();
     } else if (key === '1') {
+      if (player.blockedTimer > 0) { showJudgement('BLOCKED BY INK!', 'off'); return; }
       splitRelay1();
     } else if (key === '2') {
+      if (player.blockedTimer > 0) { showJudgement('BLOCKED BY INK!', 'off'); return; }
       splitRelay2();
     } else if (key === '3') {
+      if (player.blockedTimer > 0) { showJudgement('BLOCKED BY INK!', 'off'); return; }
       splitRelay3();
     } else if (key === '4') {
+      if (player.blockedTimer > 0) { showJudgement('BLOCKED BY INK!', 'off'); return; }
       splitRelay4();
     } else if (key === '5') {
+      if (player.blockedTimer > 0) { showJudgement('BLOCKED BY INK!', 'off'); return; }
       splitRelay5();
     } else if (key === 'e') {
       activateRelay2();
