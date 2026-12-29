@@ -13,8 +13,13 @@
   const relay2StatusBadge = document.getElementById('relay2StatusBadge');
   const relay2LapReadout = document.getElementById('relay2LapReadout');
   const relay2LastLap = document.getElementById('relay2LastLap');
+  const relay3Canvas = document.getElementById('relay3Canvas');
+  const relay3StatusBadge = document.getElementById('relay3StatusBadge');
+  const relay3LapReadout = document.getElementById('relay3LapReadout');
+  const relay3LastLap = document.getElementById('relay3LastLap');
   const r1TimeValue = document.getElementById('r1TimeValue');
   const r2TimeValue = document.getElementById('r2TimeValue');
+  const r3TimeValue = document.getElementById('r3TimeValue');
   const masterChronoCanvas = document.getElementById('masterChronoCanvas');
   const syncStatusBadge = document.getElementById('syncStatusBadge');
   const masterChronoTime = document.getElementById('masterChronoTime');
@@ -62,6 +67,7 @@
   const dialCtx = dialCanvas.getContext('2d');
   const relayCtx = relayCanvas.getContext('2d');
   const relay2Ctx = relay2Canvas.getContext('2d');
+  const relay3Ctx = relay3Canvas.getContext('2d');
   const masterChronoCtx = masterChronoCanvas.getContext('2d');
 
   // ---------------- Studio & Chronograph State ----------------
@@ -99,14 +105,25 @@
     relaySplitLocked: false,
     relaySplitProgress: null,
     relaySplitTimeMs: null,
+    relaySplitSynced: false,
     relay2Active: false,
     relay2Lap: 0,
-    relay2ElapsedMs: 0,
+    relay2ElapsedMs: 1650 * 0.33, // staggered 120 deg start
     relay2LapDurationMs: 1650,
     relay2LastLapMs: null,
     relay2SplitLocked: false,
     relay2SplitProgress: null,
     relay2SplitTimeMs: null,
+    relay2SplitSynced: false,
+    relay3Active: false,
+    relay3Lap: 0,
+    relay3ElapsedMs: 2150 * 0.67, // staggered 240 deg start
+    relay3LapDurationMs: 2150,
+    relay3LastLapMs: null,
+    relay3SplitLocked: false,
+    relay3SplitProgress: null,
+    relay3SplitTimeMs: null,
+    relay3SplitSynced: false,
   };
 
   let audioCtx = null;
@@ -630,11 +647,18 @@
       if (!state.relay2Active) {
         state.relay2Active = true;
         state.relay2Lap = 1;
-        state.relay2ElapsedMs = 0;
+        state.relay2ElapsedMs = state.relay2LapDurationMs * 0.33;
         setRelayBadge('ACTIVE', 'locked', relay2StatusBadge);
         relay2LapReadout.textContent = `LAP ${String(state.relay2Lap).padStart(2, '0')}`;
       }
-      showJudgement('RELAYS STARTED', 'good');
+      if (!state.relay3Active) {
+        state.relay3Active = true;
+        state.relay3Lap = 1;
+        state.relay3ElapsedMs = state.relay3LapDurationMs * 0.67;
+        setRelayBadge('ACTIVE', 'locked', relay3StatusBadge);
+        relay3LapReadout.textContent = `LAP ${String(state.relay3Lap).padStart(2, '0')}`;
+      }
+      showJudgement('3 RELAYS STARTED', 'good');
       return;
     }
 
@@ -665,6 +689,67 @@
     state.relayElapsedMs = 0;
     relayLapReadout.textContent = `LAP ${String(state.relayLap).padStart(2, '0')}`;
     relayLastLap.textContent = `LAST ${(state.relayLastLapMs / 1000).toFixed(2)}s · SPACE`;
+    updateHUD();
+  }
+
+  function checkTripleSync() {
+    const count = (state.relaySplitSynced ? 1 : 0)
+      + (state.relay2SplitSynced ? 1 : 0)
+      + (state.relay3SplitSynced ? 1 : 0);
+    if (count === 3) {
+      state.score += 500;
+      state.syncPoints += 150;
+      setSyncStatus('MASTER SYNC 3/3', 'perfect');
+      showJudgement('TRIPLE SYNC +500', 'perfect');
+      updateHUD();
+    } else if (count > 0) {
+      setSyncStatus(`ALIGNED ${count}/3`, 'drifting');
+    }
+  }
+
+  function splitRelay3() {
+    if (!state.relay3Active) {
+      activateRelay();
+      return;
+    }
+    if (state.relay3SplitLocked) {
+      state.relay3SplitLocked = false;
+      state.relay3SplitProgress = null;
+      state.relay3SplitTimeMs = null;
+      state.relay3SplitSynced = false;
+      setRelayBadge('RUNNING', 'locked', relay3StatusBadge);
+      relay3LastLap.textContent = 'SPLIT REJOINED · [3]';
+      return;
+    }
+    const progress = (state.relay3ElapsedMs % state.relay3LapDurationMs) / state.relay3LapDurationMs;
+    const dist = Math.min(progress, 1 - progress);
+    state.relay3SplitLocked = true;
+    state.relay3SplitProgress = progress;
+    state.relay3SplitTimeMs = state.relay3ElapsedMs % state.relay3LapDurationMs;
+
+    const deltaLabel = `${((dist * state.relay3LapDurationMs) / 1000).toFixed(2)}s`;
+    if (dist <= 0.14) {
+      state.score += 240;
+      state.combo += 1;
+      state.inkLevel = Math.min(100, state.inkLevel + 10);
+      state.relay3SplitSynced = true;
+      setRelayBadge('PERFECT SPLIT', 'perfect', relay3StatusBadge);
+      awardSyncPoints(70, 'R3 SPLIT');
+      checkTripleSync();
+    } else if (dist <= 0.26) {
+      state.score += 120;
+      state.combo += 1;
+      state.relay3SplitSynced = true;
+      setRelayBadge('GOOD SPLIT', 'drifting', relay3StatusBadge);
+      awardSyncPoints(30, 'R3 SPLIT');
+      checkTripleSync();
+    } else {
+      state.combo = 0;
+      state.relay3SplitSynced = false;
+      setRelayBadge('SPLIT OFF', 'unsynced', relay3StatusBadge);
+      showJudgement('R3 SPLIT OFF', 'off');
+    }
+    relay3LastLap.textContent = `SPLIT Δ${deltaLabel} · [3]`;
     updateHUD();
   }
 
@@ -707,16 +792,21 @@
       state.score += 200;
       state.combo += 1;
       state.inkLevel = Math.min(100, state.inkLevel + 10);
+      state.relaySplitSynced = true;
       setRelayBadge('PERFECT SPLIT', 'perfect', relayStatusBadge);
       setSyncStatus('PERFECT SYNC', 'perfect');
       awardSyncPoints(50, 'R1 SPLIT');
+      checkTripleSync();
     } else if (dist <= 0.24) {
       state.score += 100;
       state.combo += 1;
+      state.relaySplitSynced = true;
       setRelayBadge('GOOD SPLIT', 'drifting', relayStatusBadge);
       awardSyncPoints(20, 'R1 SPLIT');
+      checkTripleSync();
     } else {
       state.combo = 0;
+      state.relaySplitSynced = false;
       setRelayBadge('SPLIT OFF', 'unsynced', relayStatusBadge);
       showJudgement('R1 SPLIT OFF', 'off');
     }
@@ -751,15 +841,20 @@
       state.score += 220;
       state.combo += 1;
       state.inkLevel = Math.min(100, state.inkLevel + 10);
+      state.relay2SplitSynced = true;
       setRelayBadge('PERFECT SPLIT', 'perfect', relay2StatusBadge);
       awardSyncPoints(60, 'R2 SPLIT');
+      checkTripleSync();
     } else if (dist <= 0.26) {
       state.score += 110;
       state.combo += 1;
+      state.relay2SplitSynced = true;
       setRelayBadge('GOOD SPLIT', 'drifting', relay2StatusBadge);
       awardSyncPoints(25, 'R2 SPLIT');
+      checkTripleSync();
     } else {
       state.combo = 0;
+      state.relay2SplitSynced = false;
       setRelayBadge('SPLIT OFF', 'unsynced', relay2StatusBadge);
       showJudgement('R2 SPLIT OFF', 'off');
     }
@@ -892,6 +987,20 @@
       '#58a67c',
       state.relay2SplitLocked,
       state.relay2SplitProgress
+    );
+  }
+
+  function drawRelay3Dial() {
+    drawRelayDialGeneric(
+      relay3Ctx,
+      relay3Canvas,
+      state.relay3Active,
+      state.relay3ElapsedMs,
+      state.relay3LapDurationMs,
+      '#7db3f5',
+      '#4f7fb8',
+      state.relay3SplitLocked,
+      state.relay3SplitProgress
     );
   }
 
@@ -1095,6 +1204,7 @@
     elapsedTimeEl.textContent = formatElapsed(state.elapsedMs);
     r1TimeValue.textContent = `${(state.relayElapsedMs / 1000).toFixed(2)}s`;
     r2TimeValue.textContent = `${(state.relay2ElapsedMs / 1000).toFixed(2)}s`;
+    r3TimeValue.textContent = `${(state.relay3ElapsedMs / 1000).toFixed(2)}s`;
     const pct = (state.beatPhase * 100).toFixed(1);
     beatProgressFill.style.width = `${pct}%`;
     beatPositionNeedle.style.left = `${pct}%`;
@@ -1228,16 +1338,29 @@
     state.relaySplitLocked = false;
     state.relaySplitProgress = null;
     state.relaySplitTimeMs = null;
+    state.relaySplitSynced = false;
     state.relay2Active = false;
     state.relay2Lap = 0;
-    state.relay2ElapsedMs = 0;
+    state.relay2ElapsedMs = state.relay2LapDurationMs * 0.33;
     state.relay2LastLapMs = null;
     state.relay2SplitLocked = false;
     state.relay2SplitProgress = null;
     state.relay2SplitTimeMs = null;
+    state.relay2SplitSynced = false;
     relay2LapReadout.textContent = 'LAP 00';
     relay2LastLap.textContent = 'SPLIT --.--s · [2]';
     setRelayBadge('SPACE / E', 'standby', relay2StatusBadge);
+    state.relay3Active = false;
+    state.relay3Lap = 0;
+    state.relay3ElapsedMs = state.relay3LapDurationMs * 0.67;
+    state.relay3LastLapMs = null;
+    state.relay3SplitLocked = false;
+    state.relay3SplitProgress = null;
+    state.relay3SplitTimeMs = null;
+    state.relay3SplitSynced = false;
+    relay3LapReadout.textContent = 'LAP 00';
+    relay3LastLap.textContent = 'SPLIT --.--s · [3]';
+    setRelayBadge('SPACE / 3', 'standby', relay3StatusBadge);
     state.bar = 1;
     state.beatInBar = 1;
     state.beatPhase = 0;
@@ -1345,6 +1468,8 @@
       splitRelay1();
     } else if (key === '2') {
       splitRelay2();
+    } else if (key === '3') {
+      splitRelay3();
     } else if (key === 'e') {
       activateRelay2();
     } else if (key === 'p') {
@@ -1392,6 +1517,9 @@
       if (state.relay2Active) {
         state.relay2ElapsedMs += deltaMs;
       }
+      if (state.relay3Active) {
+        state.relay3ElapsedMs += deltaMs;
+      }
 
       const msPerBeat = 60000 / state.bpm;
       const totalBeats = state.elapsedMs / msPerBeat;
@@ -1416,6 +1544,7 @@
     drawChronographDial();
     drawRelayDial();
     drawRelay2Dial();
+    drawRelay3Dial();
     drawMasterChronograph();
     requestAnimationFrame(tick);
   }

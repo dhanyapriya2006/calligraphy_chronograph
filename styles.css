@@ -470,9 +470,10 @@ body {
 }
 
 #relayCanvas,
-#relay2Canvas {
-  width: 104px;
-  height: 104px;
+#relay2Canvas,
+#relay3Canvas {
+  width: 92px;
+  height: 92px;
   display: block;
 }
 
