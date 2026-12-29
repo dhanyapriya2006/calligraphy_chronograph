@@ -707,6 +707,69 @@
     osc.stop(now + 0.09);
   }
 
+  function playSfx(type, pitchIndex = 0) {
+    if (!state.audioEnabled) return;
+    ensureAudio();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+
+    if (type === 'sync') {
+      const notes = [523.25, 587.33, 659.25, 783.99, 880.0];
+      const freq = notes[pitchIndex % notes.length];
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.25, now + 0.14);
+      gain.gain.setValueAtTime(0.16, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.24);
+    } else if (type === 'fail') {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(160, now);
+      osc.frequency.exponentialRampToValueAtTime(92, now + 0.16);
+      gain.gain.setValueAtTime(0.11, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.2);
+    } else if (type === 'switch') {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      const up = state.frictionMode === 'zero';
+      osc.frequency.setValueAtTime(up ? 280 : 620, now);
+      osc.frequency.exponentialRampToValueAtTime(up ? 760 : 240, now + 0.18);
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.21);
+    } else if (type === 'victory') {
+      const chord = [523.25, 659.25, 783.99, 1046.5];
+      chord.forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        const t = now + idx * 0.09;
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.15, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(t);
+        osc.stop(t + 0.48);
+      });
+    }
+  }
+
   // ---------------- Master Beat Indicator ----------------
   function buildBeatOrbs() {
     beatOrbsEl.innerHTML = '';
@@ -933,7 +996,9 @@
     panelEl.classList.remove('is-sync-fail');
     if (success) {
       panelEl.classList.add('is-synced-glow');
+      playSfx('sync', panelEl === relayPanel ? 0 : panelEl === relay2Panel ? 1 : panelEl === relay3Panel ? 2 : panelEl === relay4Panel ? 3 : 4);
     } else {
+      playSfx('fail');
       panelEl.classList.remove('is-synced-glow');
       void panelEl.offsetWidth;
       panelEl.classList.add('is-sync-fail');
@@ -958,6 +1023,7 @@
     victorySyncPts.textContent = String(state.syncPoints).padStart(3, '0');
     victoryTime.textContent = formatElapsed(state.elapsedMs);
     victoryOverlay.hidden = false;
+    playSfx('victory');
   }
 
   function startLevel2() {
@@ -1968,6 +2034,7 @@
       // Alternate directly between High Friction (0.48x) and Zero Friction (1.85x)
       const nextMode = state.frictionMode === 'high' ? 'zero' : 'high';
       setFrictionMode(nextMode);
+      playSfx('switch');
       state.syncPoints += 40;
       state.score += 120;
       showJudgement(
@@ -2090,6 +2157,7 @@
       if (state.remainingMs <= 0 && !state.victoryShown) {
         state.running = false;
         state.victoryShown = true;
+        playSfx('fail');
         victoryTitle.textContent = 'Time Expired';
         victoryScore.textContent = String(state.score).padStart(5, '0');
         victorySyncPts.textContent = String(state.syncPoints).padStart(3, '0');
