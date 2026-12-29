@@ -64,6 +64,10 @@
           <span class="stat-label">RELAY 2</span>
           <span id="r2TimeValue" class="stat-value mono-readout">0.00s</span>
         </div>
+        <div class="stat-card">
+          <span class="stat-label">RELAY 3</span>
+          <span id="r3TimeValue" class="stat-value mono-readout">0.00s</span>
+        </div>
         <div class="stat-card ink-stat">
           <span class="stat-label">INK</span>
           <div class="ink-meter" aria-label="Ink reservoir">
@@ -124,6 +128,20 @@
             <div class="master-chrono-readout">
               <div id="relay2LapReadout" class="relay-lap-readout mono-readout">LAP 00</div>
               <div id="relay2LastLap" class="master-chrono-meta mono-readout">SPLIT --.--s · [2]</div>
+            </div>
+          </aside>
+
+          <aside id="relay3Panel" class="relay-panel" aria-label="Ink-Stroke Relay 03">
+            <div class="master-chrono-header">
+              <span class="master-chrono-title">RELAY 03 · 2.15s</span>
+              <span id="relay3StatusBadge" class="sync-status-badge standby">SPACE / 3</span>
+            </div>
+            <div class="master-chrono-dial-wrap">
+              <canvas id="relay3Canvas" width="140" height="140"></canvas>
+            </div>
+            <div class="master-chrono-readout">
+              <div id="relay3LapReadout" class="relay-lap-readout mono-readout">LAP 00</div>
+              <div id="relay3LastLap" class="master-chrono-meta mono-readout">SPLIT --.--s · [3]</div>
             </div>
           </aside>
         </div>
