@@ -93,11 +93,17 @@
     relayElapsedMs: 0,
     relayLapDurationMs: 2600,
     relayLastLapMs: null,
+    relaySplitLocked: false,
+    relaySplitProgress: null,
+    relaySplitTimeMs: null,
     relay2Active: false,
     relay2Lap: 0,
     relay2ElapsedMs: 0,
     relay2LapDurationMs: 1650,
     relay2LastLapMs: null,
+    relay2SplitLocked: false,
+    relay2SplitProgress: null,
+    relay2SplitTimeMs: null,
   };
 
   let audioCtx = null;
@@ -659,7 +665,95 @@
     updateHUD();
   }
 
-  function drawRelayDialGeneric(ctx, canvas, active, elapsedMs, durationMs, handColor, arcColor) {
+  function splitRelay1() {
+    if (!state.relayActive) {
+      activateRelay();
+      return;
+    }
+    if (state.relaySplitLocked) {
+      // Snap split-hand back to running lap-hand (rattrapante rejoin)
+      state.relaySplitLocked = false;
+      state.relaySplitProgress = null;
+      state.relaySplitTimeMs = null;
+      setRelayBadge('RUNNING', 'locked', relayStatusBadge);
+      relayLastLap.textContent = 'SPLIT REJOINED · [1]';
+      return;
+    }
+    const progress = (state.relayElapsedMs % state.relayLapDurationMs) / state.relayLapDurationMs;
+    const dist = Math.min(progress, 1 - progress);
+    state.relaySplitLocked = true;
+    state.relaySplitProgress = progress;
+    state.relaySplitTimeMs = state.relayElapsedMs % state.relayLapDurationMs;
+
+    const deltaMs = dist * state.relayLapDurationMs;
+    const deltaLabel = `${(deltaMs / 1000).toFixed(2)}s`;
+
+    if (dist <= 0.12) {
+      state.score += 200;
+      state.combo += 1;
+      state.inkLevel = Math.min(100, state.inkLevel + 10);
+      setRelayBadge('PERFECT SPLIT', 'perfect', relayStatusBadge);
+      setSyncStatus('PERFECT SYNC', 'perfect');
+      showJudgement('R1 SPLIT +200', 'perfect');
+    } else if (dist <= 0.24) {
+      state.score += 100;
+      state.combo += 1;
+      setRelayBadge('GOOD SPLIT', 'drifting', relayStatusBadge);
+      showJudgement('R1 SPLIT +100', 'good');
+    } else {
+      state.combo = 0;
+      setRelayBadge('SPLIT OFF', 'unsynced', relayStatusBadge);
+      showJudgement('R1 SPLIT OFF', 'off');
+    }
+
+    relayLastLap.textContent = `SPLIT Δ${deltaLabel} · [1]`;
+    updateHUD();
+  }
+
+  function splitRelay2() {
+    if (!state.relay2Active) {
+      activateRelay2();
+      return;
+    }
+    if (state.relay2SplitLocked) {
+      state.relay2SplitLocked = false;
+      state.relay2SplitProgress = null;
+      state.relay2SplitTimeMs = null;
+      setRelayBadge('RUNNING', 'locked', relay2StatusBadge);
+      relay2LastLap.textContent = 'SPLIT REJOINED · [2]';
+      return;
+    }
+    const progress = (state.relay2ElapsedMs % state.relay2LapDurationMs) / state.relay2LapDurationMs;
+    const dist = Math.min(progress, 1 - progress);
+    state.relay2SplitLocked = true;
+    state.relay2SplitProgress = progress;
+    state.relay2SplitTimeMs = state.relay2ElapsedMs % state.relay2LapDurationMs;
+
+    const deltaMs = dist * state.relay2LapDurationMs;
+    const deltaLabel = `${(deltaMs / 1000).toFixed(2)}s`;
+
+    if (dist <= 0.14) {
+      state.score += 220;
+      state.combo += 1;
+      state.inkLevel = Math.min(100, state.inkLevel + 10);
+      setRelayBadge('PERFECT SPLIT', 'perfect', relay2StatusBadge);
+      showJudgement('R2 SPLIT +220', 'perfect');
+    } else if (dist <= 0.26) {
+      state.score += 110;
+      state.combo += 1;
+      setRelayBadge('GOOD SPLIT', 'drifting', relay2StatusBadge);
+      showJudgement('R2 SPLIT +110', 'good');
+    } else {
+      state.combo = 0;
+      setRelayBadge('SPLIT OFF', 'unsynced', relay2StatusBadge);
+      showJudgement('R2 SPLIT OFF', 'off');
+    }
+
+    relay2LastLap.textContent = `SPLIT Δ${deltaLabel} · [2]`;
+    updateHUD();
+  }
+
+  function drawRelayDialGeneric(ctx, canvas, active, elapsedMs, durationMs, handColor, arcColor, splitLocked, splitProgress) {
     const w = canvas.width;
     const h = canvas.height;
     const cx = w / 2;
@@ -709,6 +803,33 @@
       ctx.stroke();
     }
 
+    // Frozen rattrapante split-hand
+    if (splitLocked && splitProgress !== null) {
+      const splitAngle = splitProgress * Math.PI * 2 - Math.PI / 2;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(splitAngle);
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = 'rgba(246, 235, 210, 0.85)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-8, 0);
+      ctx.lineTo(r - 14, 0);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      // Diamond marker at split tip
+      ctx.fillStyle = '#f6ebd2';
+      ctx.beginPath();
+      ctx.moveTo(r - 11, 0);
+      ctx.lineTo(r - 15, -3.5);
+      ctx.lineTo(r - 19, 0);
+      ctx.lineTo(r - 15, 3.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Primary rotating lap-hand
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(handAngle);
@@ -739,7 +860,9 @@
       state.relayElapsedMs,
       state.relayLapDurationMs,
       '#ff8b78',
-      '#c89d54'
+      '#c89d54',
+      state.relaySplitLocked,
+      state.relaySplitProgress
     );
   }
 
@@ -751,7 +874,9 @@
       state.relay2ElapsedMs,
       state.relay2LapDurationMs,
       '#7ee2a8',
-      '#58a67c'
+      '#58a67c',
+      state.relay2SplitLocked,
+      state.relay2SplitProgress
     );
   }
 
@@ -1080,14 +1205,20 @@
     state.relayElapsedMs = 0;
     state.relayLastLapMs = null;
     relayLapReadout.textContent = 'LAP 00';
-    relayLastLap.textContent = 'LAST --.--s';
+    relayLastLap.textContent = 'SPLIT --.--s · [1]';
     setRelayBadge('SPACE', 'standby', relayStatusBadge);
+    state.relaySplitLocked = false;
+    state.relaySplitProgress = null;
+    state.relaySplitTimeMs = null;
     state.relay2Active = false;
     state.relay2Lap = 0;
     state.relay2ElapsedMs = 0;
     state.relay2LastLapMs = null;
+    state.relay2SplitLocked = false;
+    state.relay2SplitProgress = null;
+    state.relay2SplitTimeMs = null;
     relay2LapReadout.textContent = 'LAP 00';
-    relay2LastLap.textContent = 'LAST --.--s';
+    relay2LastLap.textContent = 'SPLIT --.--s · [2]';
     setRelayBadge('SPACE / E', 'standby', relay2StatusBadge);
     state.bar = 1;
     state.beatInBar = 1;
@@ -1191,6 +1322,10 @@
     if (e.code === 'Space') {
       e.preventDefault();
       activateRelay();
+    } else if (key === '1') {
+      splitRelay1();
+    } else if (key === '2') {
+      splitRelay2();
     } else if (key === 'e') {
       activateRelay2();
     } else if (key === 'p') {
