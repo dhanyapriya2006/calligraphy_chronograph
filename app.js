@@ -1907,31 +1907,38 @@
     muteBtn.classList.toggle('is-active', state.audioEnabled);
   });
 
-  function toggleFriction() {
-    // Cycle: normal -> high -> zero -> normal
-    if (state.frictionMode === 'normal') {
-      state.frictionMode = 'high';
+  function setFrictionMode(mode) {
+    state.frictionMode = mode;
+    if (mode === 'high') {
       state.frictionScale = 0.48;
       frictionStatusBadge.textContent = 'HIGH 0.48×';
       frictionStatusBadge.className = 'friction-badge high';
-      showJudgement('HIGH FRICTION 0.48×', 'good');
-    } else if (state.frictionMode === 'high') {
-      state.frictionMode = 'zero';
+    } else if (mode === 'zero') {
       state.frictionScale = 1.85;
       frictionStatusBadge.textContent = 'ZERO 1.85×';
       frictionStatusBadge.className = 'friction-badge zero';
-      showJudgement('ZERO FRICTION 1.85×', 'perfect');
     } else {
-      state.frictionMode = 'normal';
       state.frictionScale = 1;
       frictionStatusBadge.textContent = 'NORMAL 1.0×';
       frictionStatusBadge.className = 'friction-badge normal';
+    }
+    frictionBtn.classList.toggle('is-active', mode !== 'normal');
+    parchmentFrame.classList.toggle('is-high-friction', mode === 'high');
+    parchmentFrame.classList.toggle('is-zero-friction', mode === 'zero');
+  }
+
+  function toggleFriction() {
+    // Cycle: normal -> high -> zero -> normal
+    if (state.frictionMode === 'normal') {
+      setFrictionMode('high');
+      showJudgement('HIGH FRICTION 0.48×', 'good');
+    } else if (state.frictionMode === 'high') {
+      setFrictionMode('zero');
+      showJudgement('ZERO FRICTION 1.85×', 'perfect');
+    } else {
+      setFrictionMode('normal');
       showJudgement('FRICTION NORMAL', 'off');
     }
-
-    frictionBtn.classList.toggle('is-active', state.frictionMode !== 'normal');
-    parchmentFrame.classList.toggle('is-high-friction', state.frictionMode === 'high');
-    parchmentFrame.classList.toggle('is-zero-friction', state.frictionMode === 'zero');
   }
 
   function timedRoomTransition() {
@@ -1941,10 +1948,15 @@
     }
     const beatDist = Math.min(state.beatPhase, 1 - state.beatPhase);
     if (beatDist <= 0.22) {
-      toggleFriction();
+      // Alternate directly between High Friction (0.48x) and Zero Friction (1.85x)
+      const nextMode = state.frictionMode === 'high' ? 'zero' : 'high';
+      setFrictionMode(nextMode);
       state.syncPoints += 40;
       state.score += 120;
-      showJudgement('SWITCHED +40 SYNC', 'perfect');
+      showJudgement(
+        nextMode === 'high' ? 'ALT → HIGH 0.48× +40' : 'ALT → ZERO 1.85× +40',
+        nextMode === 'high' ? 'good' : 'perfect'
+      );
       updateHUD();
     } else {
       parchmentFrame.classList.add('is-fail-flash');
