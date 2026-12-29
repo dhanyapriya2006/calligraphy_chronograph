@@ -741,6 +741,86 @@ body {
   color: rgba(243, 230, 202, 0.72);
 }
 
+/* ---------- Victory Screen Overlay ---------- */
+.victory-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background: rgba(14, 10, 8, 0.78);
+  backdrop-filter: blur(6px);
+}
+
+.victory-overlay[hidden] {
+  display: none;
+}
+
+.victory-card {
+  width: min(90%, 420px);
+  padding: 28px 24px 24px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(38, 29, 22, 0.96), rgba(20, 15, 12, 0.98));
+  border: 2px solid var(--brass);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 0 36px var(--gold-glow);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+}
+
+.victory-seal {
+  width: 52px;
+  height: 52px;
+  font-size: 26px;
+}
+
+.victory-title {
+  margin: 0;
+  font-size: 26px;
+  letter-spacing: 0.04em;
+  color: var(--brass-bright);
+}
+
+.victory-subtitle {
+  margin: 0;
+  font-size: 13px;
+  color: rgba(243, 230, 202, 0.8);
+}
+
+.victory-stats {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 8px 0;
+  padding: 12px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.32);
+  border: 1px solid rgba(200, 157, 84, 0.28);
+}
+
+.victory-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.victory-stat-value {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--parchment-light);
+}
+
+.victory-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 4px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
 /* ---------- Chronograph Control Deck ---------- */
 .chronograph-deck {
   display: flex;

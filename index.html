@@ -193,6 +193,33 @@
             <div id="masterChronoMeta" class="master-chrono-meta mono-readout">BAR 01 · B1 · 00%</div>
           </div>
         </aside>
+
+        <!-- Level 1 Victory Overlay -->
+        <div id="victoryOverlay" class="victory-overlay" hidden aria-modal="true" role="dialog" aria-labelledby="victoryTitle">
+          <div class="victory-card">
+            <div class="seal-stamp victory-seal" aria-hidden="true">印</div>
+            <h2 id="victoryTitle" class="victory-title">Level 1 Complete</h2>
+            <p class="victory-subtitle">All 4 staggered relays synchronized with the Master Beat.</p>
+            <div class="victory-stats">
+              <div class="victory-stat">
+                <span class="stat-label">FINAL SCORE</span>
+                <span id="victoryScore" class="victory-stat-value mono-readout">00000</span>
+              </div>
+              <div class="victory-stat">
+                <span class="stat-label">SYNC PTS</span>
+                <span id="victorySyncPts" class="victory-stat-value mono-readout">000</span>
+              </div>
+              <div class="victory-stat">
+                <span class="stat-label">TIME</span>
+                <span id="victoryTime" class="victory-stat-value mono-readout">00:00.00</span>
+              </div>
+            </div>
+            <div class="victory-actions">
+              <button id="continueLevel2Btn" class="btn btn-primary" type="button">Continue to Level 2 →</button>
+              <button id="replayLevel1Btn" class="btn" type="button">↺ Replay Level 1</button>
+            </div>
+          </div>
+        </div>
       </div>
     </main>
 

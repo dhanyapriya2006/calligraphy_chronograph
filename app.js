@@ -10,6 +10,13 @@
   const relay3Panel = document.getElementById('relay3Panel');
   const relay4Panel = document.getElementById('relay4Panel');
   const masterChronoPanel = document.getElementById('masterChronoPanel');
+  const victoryOverlay = document.getElementById('victoryOverlay');
+  const victoryTitle = document.getElementById('victoryTitle');
+  const victoryScore = document.getElementById('victoryScore');
+  const victorySyncPts = document.getElementById('victorySyncPts');
+  const victoryTime = document.getElementById('victoryTime');
+  const continueLevel2Btn = document.getElementById('continueLevel2Btn');
+  const replayLevel1Btn = document.getElementById('replayLevel1Btn');
   const relayCanvas = document.getElementById('relayCanvas');
   const relayStatusBadge = document.getElementById('relayStatusBadge');
   const relayLapReadout = document.getElementById('relayLapReadout');
@@ -152,6 +159,8 @@
     relay4SplitSynced: false,
     frictionMode: 'normal', // 'normal' | 'high' | 'zero'
     frictionScale: 1,
+    level: 1,
+    victoryShown: false,
   };
 
   let audioCtx = null;
@@ -749,6 +758,49 @@
     }
   }
 
+  function showVictoryScreen() {
+    if (state.victoryShown) return;
+    state.victoryShown = true;
+    state.running = false;
+    playPauseIcon.textContent = '▶';
+    playPauseLabel.textContent = 'Play';
+    phaseLabel.textContent = 'VICTORY';
+
+    victoryTitle.textContent = `Level ${state.level} Complete`;
+    victoryScore.textContent = String(state.score).padStart(5, '0');
+    victorySyncPts.textContent = String(state.syncPoints).padStart(3, '0');
+    victoryTime.textContent = formatElapsed(state.elapsedMs);
+    victoryOverlay.hidden = false;
+  }
+
+  function startLevel2() {
+    state.level = 2;
+    state.victoryShown = false;
+    victoryOverlay.hidden = true;
+    // Slightly faster Level 2 relay speeds
+    state.relayLapDurationMs = 2100;
+    state.relay2LapDurationMs = 1400;
+    state.relay3LapDurationMs = 1800;
+    state.relay4LapDurationMs = 1150;
+    setBpm(112);
+
+    const savedScore = state.score;
+    const savedSyncPts = state.syncPoints;
+    resetStudio();
+    state.score = savedScore;
+    state.syncPoints = savedSyncPts;
+    setSyncStatus('LEVEL 2 READY', 'locked');
+    showJudgement('LEVEL 2 UNLOCKED!', 'perfect');
+    updateHUD();
+  }
+
+  continueLevel2Btn.addEventListener('click', startLevel2);
+  replayLevel1Btn.addEventListener('click', () => {
+    state.victoryShown = false;
+    victoryOverlay.hidden = true;
+    resetStudio();
+  });
+
   function checkTripleSync() {
     const count = (state.relaySplitSynced ? 1 : 0)
       + (state.relay2SplitSynced ? 1 : 0)
@@ -758,9 +810,10 @@
       state.score += 1000;
       state.syncPoints += 300;
       masterChronoPanel.classList.add('is-master-glow');
-      setSyncStatus('LEVEL 1 COMPLETE!', 'perfect');
+      setSyncStatus(`LEVEL ${state.level} COMPLETE!`, 'perfect');
       showJudgement('4/4 MASTER SYNC +1000', 'perfect');
       updateHUD();
+      setTimeout(showVictoryScreen, 650);
     } else {
       masterChronoPanel.classList.remove('is-master-glow');
       if (count > 0) {
