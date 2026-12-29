@@ -5,6 +5,10 @@
   const inkCanvas = document.getElementById('inkCanvas');
   const playerCanvas = document.getElementById('playerCanvas');
   const dialCanvas = document.getElementById('dialCanvas');
+  const relayPanel = document.getElementById('relayPanel');
+  const relay2Panel = document.getElementById('relay2Panel');
+  const relay3Panel = document.getElementById('relay3Panel');
+  const masterChronoPanel = document.getElementById('masterChronoPanel');
   const relayCanvas = document.getElementById('relayCanvas');
   const relayStatusBadge = document.getElementById('relayStatusBadge');
   const relayLapReadout = document.getElementById('relayLapReadout');
@@ -692,6 +696,23 @@
     updateHUD();
   }
 
+  function triggerRelayFeedback(panelEl, success) {
+    if (!panelEl) return;
+    panelEl.classList.remove('is-sync-fail');
+    if (success) {
+      panelEl.classList.add('is-synced-glow');
+    } else {
+      panelEl.classList.remove('is-synced-glow');
+      void panelEl.offsetWidth;
+      panelEl.classList.add('is-sync-fail');
+      parchmentFrame.classList.add('is-fail-flash');
+      setTimeout(() => {
+        panelEl.classList.remove('is-sync-fail');
+        parchmentFrame.classList.remove('is-fail-flash');
+      }, 360);
+    }
+  }
+
   function checkTripleSync() {
     const count = (state.relaySplitSynced ? 1 : 0)
       + (state.relay2SplitSynced ? 1 : 0)
@@ -699,11 +720,15 @@
     if (count === 3) {
       state.score += 500;
       state.syncPoints += 150;
+      masterChronoPanel.classList.add('is-master-glow');
       setSyncStatus('MASTER SYNC 3/3', 'perfect');
       showJudgement('TRIPLE SYNC +500', 'perfect');
       updateHUD();
-    } else if (count > 0) {
-      setSyncStatus(`ALIGNED ${count}/3`, 'drifting');
+    } else {
+      masterChronoPanel.classList.remove('is-master-glow');
+      if (count > 0) {
+        setSyncStatus(`ALIGNED ${count}/3`, 'drifting');
+      }
     }
   }
 
@@ -733,6 +758,7 @@
       state.combo += 1;
       state.inkLevel = Math.min(100, state.inkLevel + 10);
       state.relay3SplitSynced = true;
+      triggerRelayFeedback(relay3Panel, true);
       setRelayBadge('PERFECT SPLIT', 'perfect', relay3StatusBadge);
       awardSyncPoints(70, 'R3 SPLIT');
       checkTripleSync();
@@ -740,12 +766,14 @@
       state.score += 120;
       state.combo += 1;
       state.relay3SplitSynced = true;
+      triggerRelayFeedback(relay3Panel, true);
       setRelayBadge('GOOD SPLIT', 'drifting', relay3StatusBadge);
       awardSyncPoints(30, 'R3 SPLIT');
       checkTripleSync();
     } else {
       state.combo = 0;
       state.relay3SplitSynced = false;
+      triggerRelayFeedback(relay3Panel, false);
       setRelayBadge('SPLIT OFF', 'unsynced', relay3StatusBadge);
       showJudgement('R3 SPLIT OFF', 'off');
     }
@@ -793,6 +821,7 @@
       state.combo += 1;
       state.inkLevel = Math.min(100, state.inkLevel + 10);
       state.relaySplitSynced = true;
+      triggerRelayFeedback(relayPanel, true);
       setRelayBadge('PERFECT SPLIT', 'perfect', relayStatusBadge);
       setSyncStatus('PERFECT SYNC', 'perfect');
       awardSyncPoints(50, 'R1 SPLIT');
@@ -801,12 +830,14 @@
       state.score += 100;
       state.combo += 1;
       state.relaySplitSynced = true;
+      triggerRelayFeedback(relayPanel, true);
       setRelayBadge('GOOD SPLIT', 'drifting', relayStatusBadge);
       awardSyncPoints(20, 'R1 SPLIT');
       checkTripleSync();
     } else {
       state.combo = 0;
       state.relaySplitSynced = false;
+      triggerRelayFeedback(relayPanel, false);
       setRelayBadge('SPLIT OFF', 'unsynced', relayStatusBadge);
       showJudgement('R1 SPLIT OFF', 'off');
     }
@@ -842,6 +873,7 @@
       state.combo += 1;
       state.inkLevel = Math.min(100, state.inkLevel + 10);
       state.relay2SplitSynced = true;
+      triggerRelayFeedback(relay2Panel, true);
       setRelayBadge('PERFECT SPLIT', 'perfect', relay2StatusBadge);
       awardSyncPoints(60, 'R2 SPLIT');
       checkTripleSync();
@@ -849,12 +881,14 @@
       state.score += 110;
       state.combo += 1;
       state.relay2SplitSynced = true;
+      triggerRelayFeedback(relay2Panel, true);
       setRelayBadge('GOOD SPLIT', 'drifting', relay2StatusBadge);
       awardSyncPoints(25, 'R2 SPLIT');
       checkTripleSync();
     } else {
       state.combo = 0;
       state.relay2SplitSynced = false;
+      triggerRelayFeedback(relay2Panel, false);
       setRelayBadge('SPLIT OFF', 'unsynced', relay2StatusBadge);
       showJudgement('R2 SPLIT OFF', 'off');
     }
@@ -1361,6 +1395,10 @@
     relay3LapReadout.textContent = 'LAP 00';
     relay3LastLap.textContent = 'SPLIT --.--s · [3]';
     setRelayBadge('SPACE / 3', 'standby', relay3StatusBadge);
+    relayPanel.classList.remove('is-synced-glow', 'is-sync-fail');
+    relay2Panel.classList.remove('is-synced-glow', 'is-sync-fail');
+    relay3Panel.classList.remove('is-synced-glow', 'is-sync-fail');
+    masterChronoPanel.classList.remove('is-master-glow');
     state.bar = 1;
     state.beatInBar = 1;
     state.beatPhase = 0;

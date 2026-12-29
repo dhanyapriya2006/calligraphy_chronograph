@@ -484,6 +484,64 @@ body {
   letter-spacing: 0.04em;
 }
 
+/* ---------- Synchronization Visual Feedback ---------- */
+.relay-panel.is-synced-glow {
+  border-color: var(--brass-bright);
+  box-shadow:
+    0 0 18px var(--gold-glow),
+    0 0 32px rgba(229, 195, 127, 0.28),
+    inset 0 0 16px rgba(229, 195, 127, 0.16);
+  animation: syncedInkPulse 1.8s ease-in-out infinite;
+}
+
+.relay-panel.is-sync-fail {
+  border-color: #e05a47;
+  box-shadow:
+    0 0 18px rgba(224, 90, 71, 0.55),
+    inset 0 0 14px rgba(168, 51, 36, 0.28);
+  animation: syncFailShake 320ms ease;
+}
+
+.master-chrono-panel.is-master-glow {
+  border-color: #ff9c8c;
+  box-shadow:
+    0 0 28px var(--vermilion-glow),
+    0 0 46px var(--gold-glow),
+    inset 0 0 18px rgba(255, 156, 140, 0.18);
+}
+
+.parchment-frame.is-fail-flash {
+  box-shadow:
+    0 22px 60px rgba(0, 0, 0, 0.65),
+    0 0 0 2px #e05a47,
+    0 0 34px rgba(224, 90, 71, 0.55),
+    0 0 0 6px rgba(28, 22, 17, 0.85),
+    inset 0 0 40px rgba(72, 48, 22, 0.25);
+}
+
+@keyframes syncedInkPulse {
+  0%, 100% {
+    box-shadow:
+      0 0 14px var(--gold-glow),
+      0 0 26px rgba(229, 195, 127, 0.22),
+      inset 0 0 12px rgba(229, 195, 127, 0.12);
+  }
+  50% {
+    box-shadow:
+      0 0 24px rgba(229, 195, 127, 0.65),
+      0 0 40px rgba(229, 195, 127, 0.35),
+      inset 0 0 20px rgba(229, 195, 127, 0.22);
+  }
+}
+
+@keyframes syncFailShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
 /* ---------- Master Chronograph Overlay ---------- */
 .master-chrono-panel {
   position: absolute;
