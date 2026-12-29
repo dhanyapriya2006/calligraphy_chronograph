@@ -10,6 +10,7 @@
   const relay3Panel = document.getElementById('relay3Panel');
   const relay4Panel = document.getElementById('relay4Panel');
   const masterChronoPanel = document.getElementById('masterChronoPanel');
+  const studioLevelLabel = document.getElementById('studioLevelLabel');
   const victoryOverlay = document.getElementById('victoryOverlay');
   const victoryTitle = document.getElementById('victoryTitle');
   const victoryScore = document.getElementById('victoryScore');
@@ -288,9 +289,51 @@
     }
   }
 
-  function drawPlayer() {
+  // Moving ink decorations rendered on the parchment studio in Level 2+
+  const inkDecorations = Array.from({ length: 14 }, (_, i) => ({
+    x: Math.random(),
+    y: Math.random(),
+    r: 12 + Math.random() * 26,
+    speedX: (Math.random() - 0.5) * 0.08,
+    speedY: (Math.random() - 0.5) * 0.06,
+    phase: (i / 14) * Math.PI * 2,
+    alpha: 0.06 + Math.random() * 0.08,
+  }));
+
+  function drawInkDecorations(ctx, w, h, dt) {
+    if (state.level < 2) return;
+    ctx.save();
+    for (const d of inkDecorations) {
+      d.x += d.speedX * dt * (state.running ? state.frictionScale : 0.35);
+      d.y += d.speedY * dt * (state.running ? state.frictionScale : 0.35);
+      d.phase += dt * 1.4;
+      if (d.x < -0.08) d.x = 1.08;
+      if (d.x > 1.08) d.x = -0.08;
+      if (d.y < -0.08) d.y = 1.08;
+      if (d.y > 1.08) d.y = -0.08;
+
+      const px = d.x * w;
+      const py = d.y * h;
+      const r = d.r + Math.sin(d.phase) * 4;
+
+      ctx.strokeStyle = `rgba(38, 28, 20, ${d.alpha})`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(px, py, r, d.phase, d.phase + Math.PI * 1.45);
+      ctx.stroke();
+
+      ctx.fillStyle = `rgba(168, 51, 36, ${d.alpha * 0.5})`;
+      ctx.beginPath();
+      ctx.arc(px + Math.cos(d.phase) * r, py + Math.sin(d.phase) * r, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawPlayer(dt = 0) {
     const rect = parchmentFrame.getBoundingClientRect();
     playerCtx.clearRect(0, 0, rect.width, rect.height);
+    drawInkDecorations(playerCtx, rect.width, rect.height, dt);
 
     // Beat pulse scale
     const beatPulse = state.running ? Math.max(0, 1 - state.beatPhase * 2.8) : 0;
@@ -777,12 +820,13 @@
     state.level = 2;
     state.victoryShown = false;
     victoryOverlay.hidden = true;
-    // Slightly faster Level 2 relay speeds
-    state.relayLapDurationMs = 2100;
-    state.relay2LapDurationMs = 1400;
-    state.relay3LapDurationMs = 1800;
-    state.relay4LapDurationMs = 1150;
-    setBpm(112);
+    studioLevelLabel.textContent = '2D Parchment Studio · Level 2';
+    // Faster Level 2 chronograph & relay speeds
+    state.relayLapDurationMs = 1950;
+    state.relay2LapDurationMs = 1280;
+    state.relay3LapDurationMs = 1620;
+    state.relay4LapDurationMs = 1050;
+    setBpm(124);
 
     const savedScore = state.score;
     const savedSyncPts = state.syncPoints;
@@ -790,7 +834,7 @@
     state.score = savedScore;
     state.syncPoints = savedSyncPts;
     setSyncStatus('LEVEL 2 READY', 'locked');
-    showJudgement('LEVEL 2 UNLOCKED!', 'perfect');
+    showJudgement('LEVEL 2 · FASTER!', 'perfect');
     updateHUD();
   }
 
@@ -1813,7 +1857,7 @@
     }
 
     updatePlayer(dt);
-    drawPlayer();
+    drawPlayer(dt);
     drawChronographDial();
     drawRelayDial();
     drawRelay2Dial();
