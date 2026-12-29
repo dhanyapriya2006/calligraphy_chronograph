@@ -416,14 +416,21 @@ body {
 .corner-bl { bottom: 8px; left: 8px; border-width: 0 0 2px 2px; }
 .corner-br { bottom: 8px; right: 8px; border-width: 0 2px 2px 0; }
 
-/* ---------- Ink-Stroke Relay Overlay ---------- */
-.relay-panel {
+/* ---------- Ink-Stroke Relays Stack ---------- */
+.relays-stack {
   position: absolute;
-  top: 28px;
-  left: 28px;
+  top: 24px;
+  left: 24px;
   z-index: 4;
-  width: 192px;
-  padding: 10px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.relay-panel {
+  width: 158px;
+  padding: 8px 10px 10px;
   border-radius: 12px;
   background: rgba(24, 19, 16, 0.9);
   border: 1px solid rgba(200, 157, 84, 0.55);
@@ -432,14 +439,21 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  pointer-events: none;
+  gap: 6px;
 }
 
-#relayCanvas {
-  width: 148px;
-  height: 148px;
+#relayCanvas,
+#relay2Canvas {
+  width: 104px;
+  height: 104px;
   display: block;
+}
+
+.relay-lap-readout {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--brass-bright);
+  letter-spacing: 0.04em;
 }
 
 /* ---------- Master Chronograph Overlay ---------- */

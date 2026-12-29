@@ -50,6 +50,14 @@
           <span class="stat-label">ACCURACY</span>
           <span id="accuracyValue" class="stat-value mono-readout">--%</span>
         </div>
+        <div class="stat-card">
+          <span class="stat-label">RELAY 1</span>
+          <span id="r1TimeValue" class="stat-value mono-readout">0.00s</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">RELAY 2</span>
+          <span id="r2TimeValue" class="stat-value mono-readout">0.00s</span>
+        </div>
         <div class="stat-card ink-stat">
           <span class="stat-label">INK</span>
           <div class="ink-meter" aria-label="Ink reservoir">
@@ -83,20 +91,36 @@
         <!-- Subtle floating beat pulse ring overlay -->
         <div id="beatPulseRing" class="beat-pulse-ring" aria-hidden="true"></div>
 
-        <!-- Ink-Stroke Relay Overlay -->
-        <aside id="relayPanel" class="relay-panel" aria-label="Ink-Stroke Relay">
-          <div class="master-chrono-header">
-            <span class="master-chrono-title">INK-STROKE RELAY 01</span>
-            <span id="relayStatusBadge" class="sync-status-badge standby">SPACE TO START</span>
-          </div>
-          <div class="master-chrono-dial-wrap">
-            <canvas id="relayCanvas" width="160" height="160"></canvas>
-          </div>
-          <div class="master-chrono-readout">
-            <div id="relayLapReadout" class="master-chrono-time mono-readout">LAP 00</div>
-            <div id="relayLastLap" class="master-chrono-meta mono-readout">LAST --.--s · SPACE</div>
-          </div>
-        </aside>
+        <!-- Ink-Stroke Relays Stack -->
+        <div class="relays-stack">
+          <aside id="relayPanel" class="relay-panel" aria-label="Ink-Stroke Relay 01">
+            <div class="master-chrono-header">
+              <span class="master-chrono-title">RELAY 01 · 2.60s</span>
+              <span id="relayStatusBadge" class="sync-status-badge standby">SPACE</span>
+            </div>
+            <div class="master-chrono-dial-wrap">
+              <canvas id="relayCanvas" width="140" height="140"></canvas>
+            </div>
+            <div class="master-chrono-readout">
+              <div id="relayLapReadout" class="relay-lap-readout mono-readout">LAP 00</div>
+              <div id="relayLastLap" class="master-chrono-meta mono-readout">LAST --.--s</div>
+            </div>
+          </aside>
+
+          <aside id="relay2Panel" class="relay-panel" aria-label="Ink-Stroke Relay 02">
+            <div class="master-chrono-header">
+              <span class="master-chrono-title">RELAY 02 · 1.65s</span>
+              <span id="relay2StatusBadge" class="sync-status-badge standby">SPACE / E</span>
+            </div>
+            <div class="master-chrono-dial-wrap">
+              <canvas id="relay2Canvas" width="140" height="140"></canvas>
+            </div>
+            <div class="master-chrono-readout">
+              <div id="relay2LapReadout" class="relay-lap-readout mono-readout">LAP 00</div>
+              <div id="relay2LastLap" class="master-chrono-meta mono-readout">LAST --.--s</div>
+            </div>
+          </aside>
+        </div>
 
         <!-- Master Chronograph Overlay -->
         <aside id="masterChronoPanel" class="master-chrono-panel" aria-label="Master Chronograph">
